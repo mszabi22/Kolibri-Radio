@@ -78,6 +78,23 @@ button { cursor: pointer; }
 .spin { width: 22px; height: 22px; border: 3px solid rgba(12,20,40,.25); border-top-color: var(--night); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---- névjegy ---- */
+dialog#about { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 18px; padding: 28px 32px 24px; width: min(420px, 92vw); box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+dialog#about::backdrop { background: rgba(6,10,22,.65); }
+dialog#about form { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.about-icon { border-radius: 20px; margin-bottom: 12px; }
+dialog#about h2 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+.about-ver { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.about-desc { margin: 14px 0 6px; color: var(--text); font-size: 14.5px; line-height: 1.45; }
+dialog#about dl { margin: 10px 0 0; width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; text-align: left; font-size: 14px; }
+dialog#about dt { color: var(--muted); }
+dialog#about dd { margin: 0; }
+dialog#about a { color: var(--amber); text-decoration: none; }
+dialog#about a:hover { text-decoration: underline; }
+.about-note { margin: 16px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.about-close { margin-top: 18px; background: var(--amber); color: var(--night); border: 0; border-radius: 22px; padding: 9px 26px; font-weight: 700; }
+.about-close:hover { background: #ffc233; }
+
 @media (max-width: 860px) {
   .app { grid-template-columns: 200px 1fr; }
   .vol { display: none; }

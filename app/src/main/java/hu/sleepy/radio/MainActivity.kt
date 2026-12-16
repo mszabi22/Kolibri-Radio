@@ -23,16 +23,12 @@ class MainActivity : ComponentActivity() {
             val theme by Store.theme.collectAsStateWithLifecycle()
 
             val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-            val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-                vm.onConsentResult(it.resultCode == RESULT_OK)
-            }
 
             LaunchedEffect(Unit) {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            LaunchedEffect(Unit) { vm.consentRequest.collect { consent.launch(it) } }
 
             RadioTheme(theme) { RadioScreen(vm) }
         }

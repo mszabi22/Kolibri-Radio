@@ -55,6 +55,7 @@ function readJson(file, fallback) {
 
 ipcMain.handle('stations:cached', () => readJson(userFile('stations.json'), []));
 ipcMain.handle('stations:fetch', () => fetchStations());
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
 ipcMain.handle('proxy:port', () => proxyPort);
 ipcMain.handle('store:load', () => readJson(userFile('settings.json'), {}));
 ipcMain.handle('store:save', (_e, data) => { fs.writeFileSync(userFile('settings.json'), JSON.stringify(data)); return true; });
@@ -106,6 +107,7 @@ function updateTray() {
     { label: 'Előző adó', enabled: !!name, click: () => send('prev') },
     { label: 'Következő adó', enabled: !!name, click: () => send('next') },
     { type: 'separator' },
+    { label: 'Névjegy', click: () => { showWindow(); send('about'); } },
     { label: 'Kilépés', click: () => { quitting = true; app.quit(); } }
   ]));
 }

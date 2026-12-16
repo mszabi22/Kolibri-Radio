@@ -134,7 +134,7 @@ audio.addEventListener('error', () => {
   if (!audio.getAttribute('src')) return;
   state.playing = false; state.buffering = false; state.title = 'Az adás nem elérhető'; renderPlayer();
 });
-window.radio.onCommand((c) => { if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
+window.radio.onCommand((c) => { if (c === 'about') openAbout(); else if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
 window.radio.onTitle((t) => { state.title = t; renderPlayer(); });
 
 // ---------- események ----------
@@ -170,6 +170,14 @@ $('#prev').addEventListener('click', () => step(-1));
 $('#next').addEventListener('click', () => step(1));
 $('#vol').addEventListener('input', (e) => { state.volume = audio.volume = +e.target.value; save(false); });
 $('#refresh').addEventListener('click', () => loadStations(true));
+async function openAbout() {
+  const info = await window.radio.appInfo();
+  $('#aboutVer').textContent = `${info.version} verzió`;
+  $('#aboutRuntime').textContent = `Electron ${info.electron} · Chromium ${info.chrome.split('.')[0]}`;
+  const d = $('#about'); if (!d.open) d.showModal();
+}
+$('#aboutBtn').addEventListener('click', openAbout);
+$('#about').addEventListener('click', (e) => { if (e.target.id === 'about') e.target.close(); });   // kattintás a háttérre bezárja
 $('#export').addEventListener('click', async () => { if (await window.radio.exportSettings(snapshot())) say('Beállítások elmentve.'); });
 $('#import').addEventListener('click', async () => {
   const d = await window.radio.importSettings();
@@ -181,6 +189,7 @@ $('#import').addEventListener('click', async () => {
   save(); renderList(); say(`Betöltve: ${state.favorites.length} kedvenc.`);
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'F1') { e.preventDefault(); openAbout(); return; }
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
 });

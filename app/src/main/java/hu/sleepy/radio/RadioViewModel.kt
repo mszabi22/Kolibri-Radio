@@ -5,14 +5,12 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import android.content.ComponentName
-import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +19,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.google.common.util.concurrent.MoreExecutors
-
-data class SyncUi(val busy: Boolean = false, val message: String? = null)
 
 class RadioViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx = app.applicationContext
@@ -58,10 +54,8 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     val hasPrevNext = MutableStateFlow(false)
     private var controller: MediaController? = null
 
-    // ---- Google-szinkron ----
-    val syncUi = MutableStateFlow(SyncUi())
-    val consentRequest = MutableSharedFlow<IntentSenderRequest>(extraBufferCapacity = 1)
-    private var pendingMode: SyncManager.Mode? = null
+    /** Állapotüzenet a fájlos mentéshez / betöltéshez. */
+    val message = MutableStateFlow<String?>(null)
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh(player)
@@ -70,7 +64,6 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     init {
         connect()
         load(force = false)
-        if (Store.syncEnabled.value) sync(SyncManager.Mode.IF_NEWER, interactive = false)
     }
 
     private fun connect() {
@@ -143,43 +136,14 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     fun next() { controller?.seekToNextMediaItem() }
     fun previous() { controller?.seekToPreviousMediaItem() }
 
-    // ---- szinkron ----
-    fun sync(mode: SyncManager.Mode, interactive: Boolean = true) {
-        viewModelScope.launch {
-            if (interactive) syncUi.value = SyncUi(busy = true)
-            val r = SyncManager.run(ctx, mode)
-            if (r.consent != null) {
-                if (interactive) {
-                    pendingMode = mode
-                    syncUi.value = SyncUi()
-                    consentRequest.tryEmit(IntentSenderRequest.Builder(r.consent.intentSender).build())
-                }
-                return@launch
-            }
-            syncUi.value = if (interactive) SyncUi(message = r.message) else SyncUi()
-        }
-    }
-
-    /** A Google engedélykérő felület eredménye. */
-    fun onConsentResult(ok: Boolean) {
-        val mode = pendingMode ?: return
-        pendingMode = null
-        if (ok) sync(mode) else syncUi.value = SyncUi(message = "Az engedélyezést megszakítottad.")
-    }
-
-    fun disconnectSync() {
-        Store.setSync(false)
-        syncUi.value = SyncUi(message = "Leválasztva. A felhős mentés megmarad a Google Drive-on.")
-    }
-
     // ---- fájlos mentés / betöltés (azonos JSON-formátum az asztali verzióval) ----
     fun exportTo(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             val msg = runCatching {
-                ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.toSyncJson().toByteArray(Charsets.UTF_8)) }
+                ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.toJson().toByteArray(Charsets.UTF_8)) }
                 "Beállítások elmentve a fájlba."
             }.getOrElse { "Mentési hiba: ${it.message ?: it.javaClass.simpleName}" }
-            syncUi.value = SyncUi(message = msg)
+            message.value = msg
         }
     }
 
@@ -193,7 +157,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 "Betöltési hiba: ${e.message ?: e.javaClass.simpleName}"
             }
-            syncUi.value = SyncUi(message = msg)
+            message.value = msg
         }
     }
 

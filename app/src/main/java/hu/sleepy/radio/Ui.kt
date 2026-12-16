@@ -2,6 +2,7 @@ package hu.sleepy.radio
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +72,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -247,9 +252,8 @@ private fun MiniPlayer(vm: RadioViewModel) {
 private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
     val theme by Store.theme.collectAsStateWithLifecycle()
     val resume by Store.resumeOnStart.collectAsStateWithLifecycle()
-    val syncOn by Store.syncEnabled.collectAsStateWithLifecycle()
-    val account by Store.syncAccount.collectAsStateWithLifecycle()
-    val ui by vm.syncUi.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    var showAbout by remember { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.exportTo(uri)
     }
@@ -280,26 +284,6 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
             }
 
             HorizontalDivider()
-            Text("Google-fiók és mentés", style = MaterialTheme.typography.titleSmall)
-            if (!syncOn) {
-                Text(
-                    "Jelentkezz be, és a kedvenceid meg a beállításaid egy másik eszközön is előállnak. " +
-                        "A mentés a Google Drive rejtett alkalmazás-mappájába kerül, azt csak ez az app éri el.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(onClick = { vm.sync(SyncManager.Mode.CONNECT) }, enabled = !ui.busy) { Text("Bejelentkezés Google-lal") }
-            } else {
-                Text("Összekapcsolva" + (account?.let { ": $it" } ?: ""), style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.sync(SyncManager.Mode.IF_NEWER) }, enabled = !ui.busy) { Text("Szinkronizálás") }
-                    OutlinedButton(onClick = { vm.sync(SyncManager.Mode.RESTORE) }, enabled = !ui.busy) { Text("Visszaállítás") }
-                }
-                TextButton(onClick = vm::disconnectSync) { Text("Leválasztás") }
-            }
-            if (ui.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ui.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) }
-
-            HorizontalDivider()
             Text("Mentés fájlba (Android ↔ Linux)", style = MaterialTheme.typography.titleSmall)
             Text(
                 "A fájl formátuma azonos az asztali verzióéval, így a kedvenceid a két eszköz között átvihetők.",
@@ -316,10 +300,68 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
                 "Android Auto: csatlakoztasd a telefont az autóhoz, az android.Radio a médiaalkalmazások között jelenik meg.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                "android.Radio 1.0.0 · Az adólista forrása: radio-browser.info",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            TextButton(onClick = { showAbout = true }) { Text("Névjegy") }
+            if (showAbout) AboutDialog { showAbout = false }
         }
     }
+}
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val uri = LocalUriHandler.current
+    val version = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Bezárás") } },
+        icon = {
+            Box(Modifier.size(76.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFF101B33))) {
+                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+            }
+        },
+        title = { Text("android.Radio", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "$version verzió", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Magyarországi online rádiók hallgatása: háttérben, Android Auto-val, kedvencekkel és műfaj szerinti szűréssel.",
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp),
+                )
+                AboutRow("Készítő") { LinkButton("mszabi22") { uri.openUri("https://github.com/mszabi22") } }
+                AboutRow("Forráskód") { LinkButton("github.com/mszabi22/android.Radio") { uri.openUri("https://github.com/mszabi22/android.Radio") } }
+                AboutRow("Hibabejelentés") { LinkButton("GitHub Issues") { uri.openUri("https://github.com/mszabi22/android.Radio/issues") } }
+                AboutRow("Licenc") { LinkButton("GNU GPL v3.0") { uri.openUri("https://www.gnu.org/licenses/gpl-3.0.html") } }
+                AboutRow("Adatforrás") { LinkButton("radio-browser.info") { uri.openUri("https://www.radio-browser.info") } }
+                AboutRow("Felhasznált") {
+                    Text("Media3 (ExoPlayer), Jetpack Compose, OkHttp, Coil (Apache 2.0)", style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    "Az adók logói és adásai a jogtulajdonosaiké. Az app nem gyűjt adatot és nem követ.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun AboutRow(label: String, content: @Composable () -> Unit) {
+    Column(Modifier.padding(top = 4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    }
+}
+
+@Composable
+private fun LinkButton(text: String, onClick: () -> Unit) {
+    Text(
+        text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 2.dp),
+    )
 }

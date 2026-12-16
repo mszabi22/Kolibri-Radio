@@ -8,12 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Helyi beállítások és kedvencek. A szinkronizált JSON-t is innen állítjuk elő / ide olvassuk vissza. */
+/** Helyi beállítások és kedvencek. A fájlos mentés JSON-ját is innen állítjuk elő / ide olvassuk vissza. */
 object Store {
     private lateinit var prefs: SharedPreferences
-
-    /** Felhasználói módosítás után hívódik (a felhő-feltöltést ez indítja). */
-    var onLocalChange: (() -> Unit)? = null
 
     private val _favorites = MutableStateFlow<List<Station>>(emptyList())
     val favorites: StateFlow<List<Station>> = _favorites.asStateFlow()
@@ -24,12 +21,6 @@ object Store {
 
     private val _resume = MutableStateFlow(false)
     val resumeOnStart: StateFlow<Boolean> = _resume.asStateFlow()
-
-    private val _syncEnabled = MutableStateFlow(false)
-    val syncEnabled: StateFlow<Boolean> = _syncEnabled.asStateFlow()
-
-    private val _syncAccount = MutableStateFlow<String?>(null)
-    val syncAccount: StateFlow<String?> = _syncAccount.asStateFlow()
 
     var lastStationId: String? = null
         private set
@@ -42,8 +33,6 @@ object Store {
         _favorites.value = runCatching { Station.listFromJson(JSONArray(prefs.getString("favorites", "[]"))) }.getOrDefault(emptyList())
         _theme.value = prefs.getInt("theme", 0)
         _resume.value = prefs.getBoolean("resume", false)
-        _syncEnabled.value = prefs.getBoolean("sync", false)
-        _syncAccount.value = prefs.getString("account", null)
         lastStationId = prefs.getString("last", null)
         updatedAt = prefs.getLong("updatedAt", 0)
     }
@@ -59,22 +48,15 @@ object Store {
     fun setTheme(v: Int) { _theme.value = v; changed() }
     fun setResume(v: Boolean) { _resume.value = v; changed() }
 
-    /** Az utolsó adó mentése – nem indít külön feltöltést (a következő feltöltéssel megy). */
+    /** Az utolsó adó megjegyzése. */
     fun setLastStation(id: String) {
         lastStationId = id
         prefs.edit().putString("last", id).apply()
     }
 
-    fun setSync(enabled: Boolean, account: String? = null) {
-        _syncEnabled.value = enabled
-        _syncAccount.value = if (enabled) account ?: _syncAccount.value else null
-        prefs.edit().putBoolean("sync", enabled).putString("account", _syncAccount.value).apply()
-    }
-
     private fun changed() {
         updatedAt = System.currentTimeMillis()
         persist()
-        onLocalChange?.invoke()
     }
 
     private fun persist() {
@@ -87,8 +69,8 @@ object Store {
             .apply()
     }
 
-    // ---- szinkron-JSON ----
-    fun toSyncJson(): String = JSONObject()
+    // ---- fájlos mentés / betöltés (JSON) ----
+    fun toJson(): String = JSONObject()
         .put("app", "android.Radio")
         .put("version", 1)
         .put("updatedAt", updatedAt)
@@ -98,7 +80,7 @@ object Store {
         .put("resumeOnStart", _resume.value)
         .toString()
 
-    /** Távoli állapot átvétele (felülír). Nem indít feltöltést. */
+    /** Fájlból átvett állapot (felülír). */
     fun applyRemote(o: JSONObject) {
         _favorites.value = Station.listFromJson(o.optJSONArray("favorites") ?: JSONArray())
         _theme.value = o.optInt("theme", _theme.value)            // az asztali fájlban nincs téma: a helyi marad
@@ -108,20 +90,10 @@ object Store {
         persist()
     }
 
-    /** Első összekapcsolásnál: a kedvencek egyesítése (távoli sorrend elöl, a helyi többlet mögötte). */
-    fun mergeRemote(o: JSONObject) {
-        val remote = Station.listFromJson(o.optJSONArray("favorites") ?: JSONArray())
-        val local = _favorites.value
-        _favorites.value = remote + local.filter { l -> remote.none { it.id == l.id } }
-        updatedAt = System.currentTimeMillis()
-        persist()
-    }
-
-    /** Fájlból (pl. az asztali verzió exportjából) betöltött beállítások: felülírják a helyieket, és mehetnek a felhőbe is. */
+    /** Fájlból (pl. az asztali verzió exportjából) betöltött beállítások: felülírják a helyieket. */
     fun importFile(o: JSONObject) {
         applyRemote(o)
         updatedAt = System.currentTimeMillis()
         persist()
-        onLocalChange?.invoke()
     }
 }

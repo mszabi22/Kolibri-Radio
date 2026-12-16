@@ -21,6 +21,7 @@
         <button id="export" class="ghost">Beállítások mentése fájlba</button>
         <button id="import" class="ghost">Beállítások betöltése</button>
         <button id="refresh" class="ghost">Adólista frissítése</button>
+        <button id="aboutBtn" class="ghost">Névjegy</button>
         <p id="status" class="status" role="status"></p>
       </div>
     </aside>
@@ -58,6 +59,25 @@
       </div>
     </footer>
   </div>
+
+  <dialog id="about" aria-labelledby="aboutTitle">
+    <form method="dialog">
+      <img src="../icon.png" width="88" height="88" alt="" class="about-icon">
+      <h2 id="aboutTitle">android.Radio</h2>
+      <p class="about-ver" id="aboutVer"></p>
+      <p class="about-desc">Magyarországi online rádiók hallgatása: háttérben, tálcaikonnal, kedvencekkel és műfaj szerinti szűréssel.</p>
+      <dl>
+        <dt>Készítő</dt><dd><a href="https://github.com/mszabi22" target="_blank" rel="noopener">mszabi22</a></dd>
+        <dt>Forráskód</dt><dd><a href="https://github.com/mszabi22/android.Radio" target="_blank" rel="noopener">github.com/mszabi22/android.Radio</a></dd>
+        <dt>Hibabejelentés</dt><dd><a href="https://github.com/mszabi22/android.Radio/issues" target="_blank" rel="noopener">GitHub Issues</a></dd>
+        <dt>Licenc</dt><dd><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a></dd>
+        <dt>Adatforrás</dt><dd><a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a></dd>
+        <dt>Futtatókörnyezet</dt><dd id="aboutRuntime"></dd>
+      </dl>
+      <p class="about-note">Az adók logói és adásai a jogtulajdonosaiké. Az app nem gyűjt adatot és nem követ.</p>
+      <button class="about-close" value="close">Bezárás</button>
+    </form>
+  </dialog>
   <script src="../genres.js"></script>
   <script src="app.js"></script>
 </body>
