@@ -61,7 +61,7 @@ Android 8.0 (API 26) vagy újabb szükséges.
 
 ```bash
 chmod +x android.Radio-*-x86_64.AppImage
-./android.Radio-*-x86_64.AppImage
+./android.Radio-*-x86_64.AppImage --no-sandbox
 ```
 
 Ha a rendszered nem tud AppImage-et futtatni, telepítsd a FUSE 2 csomagot (`sudo apt install libfuse2`, Ubuntu 24.04-en `libfuse2t64`), vagy indítsd így:
