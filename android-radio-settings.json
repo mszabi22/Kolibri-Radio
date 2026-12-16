@@ -1,0 +1,115 @@
+{
+  "app": "android.Radio",
+  "version": 1,
+  "updatedAt": 1797412169851,
+  "favorites": [
+    {
+      "id": "98b22cd2-0ec8-4bb1-a5f6-f168de7548b5",
+      "name": "Retro Rádió",
+      "url": "https://icast.connectmedia.hu/5001/live.mp3",
+      "logo": "https://retroradio.hu/wp-content/themes/retroradio/assets/dist/img/favicon/android-icon-192x192.png",
+      "tags": [
+        "2000s",
+        "80s",
+        "90s",
+        "pop",
+        "retro",
+        "rock"
+      ],
+      "bitrate": 128
+    },
+    {
+      "id": "964a4b64-ea9c-486f-a1b5-84ad484d7996",
+      "name": "Danubius",
+      "url": "https://stream.danubiusradio.hu/danubius_320k",
+      "logo": "https://danubiusradio.hu/logo192.png",
+      "tags": [],
+      "bitrate": 320
+    },
+    {
+      "id": "83eb8d1e-beed-4802-8f5b-63575203f206",
+      "name": "BDPST ROCK -  320 kbit/s",
+      "url": "https://bdpstrock.hu/live_320.mp3",
+      "logo": "https://bdpstrock.hu/favicon.ico",
+      "tags": [
+        "rock"
+      ],
+      "bitrate": 320
+    },
+    {
+      "id": "c5732a0b-f015-4c93-9c4e-1de3cf47608d",
+      "name": "Youventus Rádió (96 Kbps)",
+      "url": "https://youventusradio.hu/stream_96k",
+      "logo": "https://www.youventusradio.hu/APPLIKACIO/Youventus_Medium_Logo.png",
+      "tags": [],
+      "bitrate": 96
+    },
+    {
+      "id": "ec52970d-802c-4145-812f-f8fa822c8a41",
+      "name": "Best FM - Pécs",
+      "url": "https://icast.connectmedia.hu/5128/live.mp3",
+      "logo": "https://myonlineradio.hu/public/uploads/radio_img/pecs-fm/play_250_250.jpg",
+      "tags": [
+        "adult contemporary",
+        "local news",
+        "top hits"
+      ],
+      "bitrate": 128
+    },
+    {
+      "id": "98730d4d-bb7d-4fab-9760-830ea6708d8d",
+      "name": "Petőfi Rádió",
+      "url": "https://mr-stream.connectmedia.hu/4738/mr2.mp3",
+      "logo": null,
+      "tags": [],
+      "bitrate": 192
+    },
+    {
+      "id": "0924da3a-c8ae-4dfb-a24d-7f48b9f0b7ba",
+      "name": "ROCK FM: 103.9",
+      "url": "https://icast.connectmedia.hu/5301/live.mp3/",
+      "logo": "https://rockradio.hu/wp-content/themes/rockfm/assets/dist/img/logo_invert.png",
+      "tags": [
+        "rock"
+      ],
+      "bitrate": 320
+    },
+    {
+      "id": "6001126f-dc0c-44ae-b4d6-d77808f63a87",
+      "name": "Jazzy",
+      "url": "https://radio.musorok.org/listen/jazzy/jazzy.mp3",
+      "logo": "https://jazzy.hu/apple-icon-180x180.png",
+      "tags": [
+        "jazz"
+      ],
+      "bitrate": 128
+    },
+    {
+      "id": "ec318e57-0210-4676-85ff-5f662a49b794",
+      "name": "Rádió Comedy",
+      "url": "https://a7.asurahosting.com/listen/radio_comedy/radio.mp3",
+      "logo": null,
+      "tags": [
+        "comedy",
+        "comedy radio",
+        "humor",
+        "humour"
+      ],
+      "bitrate": 128
+    },
+    {
+      "id": "9df9d491-607a-49ad-9439-ed76a5abdd1d",
+      "name": "Csukás Meserádió",
+      "url": "https://mr-stream.connectmedia.hu/4611/mr10.mp3",
+      "logo": "https://mediaklikk.hu/wp-content/plugins/hms-mediaklikk/common/styles/images/csukas_logo_horizontal_v2.svg",
+      "tags": [
+        "children"
+      ],
+      "bitrate": 320
+    }
+  ],
+  "lastStationId": "cf6f73d9-5d72-4074-83e7-735afd5d48d7",
+  "theme": 0,
+  "resumeOnStart": false,
+  "volume": 0.44
+}
