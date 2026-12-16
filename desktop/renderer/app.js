@@ -21,7 +21,7 @@ function snapshot() {
   return {
     app: 'android.Radio', version: 1, updatedAt: state.updatedAt,
     favorites: state.favorites, lastStationId: state.lastStationId,
-    theme: 0, resumeOnStart: state.resumeOnStart, volume: state.volume
+    resumeOnStart: state.resumeOnStart, volume: state.volume
   };
 }
 function save(touch = true) {
@@ -78,6 +78,7 @@ function renderList() {
 
 function renderPlayer() {
   const s = state.current;
+  window.radio.reportState({ playing: state.playing || state.buffering, name: s ? s.name : '', title: state.title });
   $('#player').hidden = !s;
   if (!s) return;
   $('#nowName').textContent = s.name;
@@ -133,6 +134,7 @@ audio.addEventListener('error', () => {
   if (!audio.getAttribute('src')) return;
   state.playing = false; state.buffering = false; state.title = 'Az adás nem elérhető'; renderPlayer();
 });
+window.radio.onCommand((c) => { if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
 window.radio.onTitle((t) => { state.title = t; renderPlayer(); });
 
 // ---------- események ----------

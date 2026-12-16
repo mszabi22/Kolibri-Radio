@@ -23,14 +23,24 @@
     "appId": "hu.sleepy.radio.desktop",
     "productName": "android.Radio",
     "icon": "icon.png",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "genres.js", "icy-proxy.js", "renderer/**", "icon.png"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "genres.js",
+      "icy-proxy.js",
+      "renderer/**",
+      "icon.png"
+    ],
     "linux": {
       "target": "AppImage",
       "category": "AudioVideo",
       "executableName": "android-radio",
       "artifactName": "android.Radio-${version}-x86_64.AppImage",
       "synopsis": "Magyar online rádiók"
-    }
+    },
+    "afterPack": "scripts/after-pack.js"
   }
 }

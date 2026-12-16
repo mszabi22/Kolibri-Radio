@@ -1,5 +1,7 @@
 package hu.sleepy.radio
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -248,6 +250,12 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
     val syncOn by Store.syncEnabled.collectAsStateWithLifecycle()
     val account by Store.syncAccount.collectAsStateWithLifecycle()
     val ui by vm.syncUi.collectAsStateWithLifecycle()
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportTo(uri)
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFrom(uri)
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -290,6 +298,17 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
             }
             if (ui.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             ui.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) }
+
+            HorizontalDivider()
+            Text("Mentés fájlba (Android ↔ Linux)", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "A fájl formátuma azonos az asztali verzióéval, így a kedvenceid a két eszköz között átvihetők.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { exportLauncher.launch("android-radio-settings.json") }) { Text("Mentés fájlba") }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) { Text("Betöltés fájlból") }
+            }
 
             HorizontalDivider()
             OutlinedButton(onClick = { vm.load(force = true); onDismiss() }) { Text("Adólista frissítése") }

@@ -8,5 +8,7 @@ contextBridge.exposeInMainWorld('radio', {
   saveStore: (d) => ipcRenderer.invoke('store:save', d),
   exportSettings: (d) => ipcRenderer.invoke('settings:export', d),
   importSettings: () => ipcRenderer.invoke('settings:import'),
+  reportState: (s) => ipcRenderer.send('player:state', s),
+  onCommand: (cb) => ipcRenderer.on('cmd', (_e, c) => cb(c)),
   onTitle: (cb) => ipcRenderer.on('icy', (_e, t) => cb(t))
 });

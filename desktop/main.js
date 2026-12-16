@@ -1,4 +1,6 @@
-const { app, BrowserWindow, ipcMain, dialog, net, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net, shell, Tray, Menu, nativeImage } = require('electron');
+const os = require('os');
+const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const Genres = require('./genres');
@@ -15,7 +17,10 @@ const QUERY = '/json/stations/search?countrycode=HU&hidebroken=true&order=clickc
 
 const userFile = (n) => path.join(app.getPath('userData'), n);
 let win = null;
+let tray = null;
+let quitting = false;
 let proxyPort = 0;
+let playerState = { playing: false, name: '', title: '' };
 
 function normalize(list) {
   const seen = new Set();
@@ -76,16 +81,91 @@ function createWindow() {
     width: 1080, height: 720, minWidth: 760, minHeight: 520,
     backgroundColor: '#0C1428', title: 'android.Radio', icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
   win.setMenu(null);
+  // A bezárás a tálcára teszi az appot (a zene szól tovább); kilépés: tálca menü → Kilépés.
+  win.on('close', (e) => { if (!quitting && tray) { e.preventDefault(); win.hide(); } });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
+// ---------- tálca ----------
+const send = (cmd) => { if (win && !win.isDestroyed()) win.webContents.send('cmd', cmd); };
+function showWindow() { if (win) { win.show(); win.focus(); } }
+function toggleWindow() { if (win && win.isVisible() && win.isFocused()) win.hide(); else showWindow(); }
+
+function updateTray() {
+  if (!tray) return;
+  const { playing, name, title } = playerState;
+  tray.setToolTip(name ? (title ? `${name} – ${title}` : name) : 'android.Radio');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Megnyitás / elrejtés', click: toggleWindow },
+    { type: 'separator' },
+    { label: playing ? 'Szünet' : 'Lejátszás', enabled: !!name, click: () => send('toggle') },
+    { label: 'Előző adó', enabled: !!name, click: () => send('prev') },
+    { label: 'Következő adó', enabled: !!name, click: () => send('next') },
+    { type: 'separator' },
+    { label: 'Kilépés', click: () => { quitting = true; app.quit(); } }
+  ]));
+}
+
+function createTray() {
+  try {
+    const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 24, height: 24 });
+    tray = new Tray(img);
+    tray.on('click', toggleWindow);
+    updateTray();
+  } catch (_) { tray = null; }
+}
+
+ipcMain.on('player:state', (_e, s) => { playerState = s || playerState; updateTray(); });
+
+// ---------- telepítés a rendszerbe (első indításkor, AppImage-ből) ----------
+async function integrate() {
+  const src = process.env.APPIMAGE;
+  if (process.platform !== 'linux' || !src) return;
+  try {
+    const dataDir = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+    const appDir = path.join(dataDir, 'android-radio');
+    const target = path.join(appDir, 'android.Radio.AppImage');
+    const stamp = path.join(appDir, '.version');
+    const desktopFile = path.join(dataDir, 'applications', 'android-radio.desktop');
+    const iconFile = path.join(dataDir, 'icons', 'hicolor', '512x512', 'apps', 'android-radio.png');
+    const ver = app.getVersion();
+    const same = (f, text) => { try { return fs.readFileSync(f, 'utf8').includes(text); } catch (_) { return false; } };
+    if (fs.existsSync(target) && fs.existsSync(iconFile) && same(stamp, ver) && same(desktopFile, `"${target}"`)) return;
+
+    fs.mkdirSync(appDir, { recursive: true });
+    fs.mkdirSync(path.dirname(desktopFile), { recursive: true });
+    fs.mkdirSync(path.dirname(iconFile), { recursive: true });
+    if (path.resolve(src) !== target) {                     // átmeneti fájl + átnevezés: futó fájlt nem írunk felül
+      await fs.promises.copyFile(src, target + '.tmp');
+      fs.chmodSync(target + '.tmp', 0o755);
+      fs.renameSync(target + '.tmp', target);
+    }
+    fs.writeFileSync(iconFile, fs.readFileSync(path.join(__dirname, 'icon.png')));
+    fs.writeFileSync(desktopFile, [
+      '[Desktop Entry]', 'Type=Application', 'Name=android.Radio',
+      'GenericName=Magyar online rádiók', 'Comment=Magyarországi online rádiók hallgatása',
+      `Exec="${target}"`, 'Icon=android-radio', 'Terminal=false',
+      'Categories=AudioVideo;Audio;Player;', 'Keywords=rádió;radio;zene;', 'StartupWMClass=android-radio', ''
+    ].join('\n'));
+    fs.writeFileSync(stamp, ver);
+    execFile('update-desktop-database', [path.dirname(desktopFile)], () => {});
+    execFile('gtk-update-icon-cache', ['-q', '-t', path.join(dataDir, 'icons', 'hicolor')], () => {});
+  } catch (_) { /* a telepítés nem kritikus: az app így is fut */ }
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', showWindow);
+app.on('before-quit', () => { quitting = true; });
+
 app.whenReady().then(() => {
+  integrate();
+  createTray();
   const server = createProxy((title) => { if (win && !win.isDestroyed()) win.webContents.send('icy', title); });
   server.listen(0, '127.0.0.1', () => { proxyPort = server.address().port; createWindow(); });
 });
 
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (!tray) app.quit(); });

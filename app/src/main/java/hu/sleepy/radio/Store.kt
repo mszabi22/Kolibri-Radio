@@ -101,8 +101,8 @@ object Store {
     /** Távoli állapot átvétele (felülír). Nem indít feltöltést. */
     fun applyRemote(o: JSONObject) {
         _favorites.value = Station.listFromJson(o.optJSONArray("favorites") ?: JSONArray())
-        _theme.value = o.optInt("theme", 0)
-        _resume.value = o.optBoolean("resumeOnStart", false)
+        _theme.value = o.optInt("theme", _theme.value)            // az asztali fájlban nincs téma: a helyi marad
+        _resume.value = o.optBoolean("resumeOnStart", _resume.value)
         lastStationId = o.optString("lastStationId").takeIf { it.isNotBlank() && it != "null" }
         updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
         persist()
@@ -115,5 +115,13 @@ object Store {
         _favorites.value = remote + local.filter { l -> remote.none { it.id == l.id } }
         updatedAt = System.currentTimeMillis()
         persist()
+    }
+
+    /** Fájlból (pl. az asztali verzió exportjából) betöltött beállítások: felülírják a helyieket, és mehetnek a felhőbe is. */
+    fun importFile(o: JSONObject) {
+        applyRemote(o)
+        updatedAt = System.currentTimeMillis()
+        persist()
+        onLocalChange?.invoke()
     }
 }

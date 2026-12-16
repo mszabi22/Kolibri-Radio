@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Magyar online rádiók a zsebedben, az autódban és az asztalodon.</strong><br>
-  Háttérben is szól, Android Auto-t is tud, a kedvenceidet pedig költöztetheted eszközről eszközre.
+  Háttérben is szól, Android Auto-t is tud, a kedvenceid pedig követnek az eszközről eszközre.
 </p>
 
 <p align="center">
@@ -33,7 +33,10 @@
 | **Android Auto** | ✅ | – |
 | Kedvencek | ✅ | ✅ |
 | Keresés névre és műfajra, szűrés zenei műfaj szerint | ✅ | ✅ |
-| Beállítások mentése **Google-fiókba**, visszaállítás másik eszközön | ✅ | fájlba mentés / betöltés |
+| Beállítások mentése **Google-fiókba**, visszaállítás másik eszközön | ✅ | – |
+| Beállítások **fájlba mentése / betöltése** (a két verzió között átvihető) | ✅ | ✅ |
+| Tálcaikon (lejátszás, léptetés, kilépés), bezárás a tálcára | – | ✅ |
+| Automatikus telepítés a rendszerbe (alkalmazásmenü, ikon) | – | ✅ |
 | Világos és sötét téma | ✅ | sötét |
 | Adatgyűjtés, reklám, követés | ❌ nincs | ❌ nincs |
 
@@ -61,7 +64,18 @@ Android 8.0 (API 26) vagy újabb szükséges.
 
 ```bash
 chmod +x android.Radio-*-x86_64.AppImage
-./android.Radio-*-x86_64.AppImage --no-sandbox
+./android.Radio-*-x86_64.AppImage
+```
+
+**Első indításkor az app magától települ a rendszerbe:** átmásolja magát a `~/.local/share/android-radio/` mappába, és létrehozza az alkalmazásmenü-bejegyzést meg az ikont. Ezután a letöltött fájlt akár törölheted, az **android.Radio** megtalálható az alkalmazásmenüben (Hang és videó kategória). Új verziónál a következő indításkor frissíti magát. Rendszergazdai jog nem kell.
+
+**Tálcaikon:** az ablak bezárása a tálcára teszi az appot, a zene szól tovább. A tálcaikon menüjéből lehet lejátszani/szüneteltetni, adót váltani, az ablakot elővenni vagy **kilépni**. Az egérrel fölé állva látszik az aktuális adó és szám. (GNOME alatt a tálcához az *AppIndicator* bővítmény kell.)
+
+Eltávolítás:
+
+```bash
+rm -rf ~/.local/share/android-radio ~/.local/share/applications/android-radio.desktop \
+       ~/.local/share/icons/hicolor/512x512/apps/android-radio.png ~/.config/android.Radio
 ```
 
 Ha a rendszered nem tud AppImage-et futtatni, telepítsd a FUSE 2 csomagot (`sudo apt install libfuse2`, Ubuntu 24.04-en `libfuse2t64`), vagy indítsd így:
@@ -94,6 +108,8 @@ A kedvenceid, a téma és a további beállításaid egyetlen kis JSON-fájlkén
 * **Beállítások → Bejelentkezés Google-lal**: ha már van mentés, az app visszaállítja, vagy egyesíti a kedvenceket a helyiekkel.
 * Utána minden módosítás pár másodperc múlva automatikusan feltöltődik, induláskor pedig az app átveszi a másik eszközön végzett újabb változtatásokat.
 * A **Szinkronizálás** és a **Visszaállítás** gomb kézzel is használható, a **Leválasztás** kikapcsolja a szinkront (a felhős mentés megmarad).
+
+Google-fiók nélkül is átviheted a kedvenceidet: lásd lent a [fájlos mentést](#beállítások-átvitele-fájllal-android--linux).
 
 A telefonok saját Google-biztonsági mentése (Android Auto Backup) a helyi adatokat egyébként is menti, a Drive-szinkron viszont azonnal és bármelyik eszközre működik.
 
@@ -180,6 +196,7 @@ android.Radio/
 ├── desktop/                      Linux-verzió (Electron → AppImage)
 │   ├── main.js, preload.js       főfolyamat, adólista, fájlkezelés
 │   ├── icy-proxy.js              helyi proxy: kiolvassa az aktuális számot az adásból
+│   ├── scripts/after-pack.js     indító-burkoló (sandbox-kapcsolók az AppImage-hez)
 │   └── renderer/                 felület
 ├── assets/                       ikon (SVG/PNG), generáló szkript, képernyőkép
 └── .github/workflows/build.yml   CI: APK + AppImage + Release
@@ -189,9 +206,14 @@ android.Radio/
 
 A legtöbb internetes rádió a hangfolyamba ágyazva küldi az éppen szóló számot (ICY-metaadat). Androidon a Media3 olvassa ki, és a rendszer lejátszóvezérlője (értesítés, lezárási képernyő, autó) ezt mutatja. Az asztali verzió egy helyi proxyn keresztül veszi az adást, kiszedi belőle a címet, a tiszta hangot pedig a lejátszónak adja tovább, így az adás egyetlen kapcsolaton fut.
 
-### A beállításfájl formátuma
+### Beállítások átvitele fájllal (Android ↔ Linux)
 
-Az Android és az asztali verzió ugyanazt a JSON-t használja, ezért a **Beállítások mentése fájlba / betöltése** funkcióval az asztali és a mobil kedvencek is átvihetők.
+Az Android és az asztali verzió ugyanazt a JSON-fájlt írja és olvassa:
+
+* **Androidon:** Beállítások → *Mentés fájlba* / *Betöltés fájlból*.
+* **Linuxon:** oldalsáv alja → *Beállítások mentése fájlba* / *Beállítások betöltése*.
+
+A fájl bármelyik irányba betölthető (például e-mailben, felhős tárhelyen vagy USB-n átküldve). Betöltéskor a kedvencek és a beállítások felülíródnak, az Android-téma viszont megmarad, mert az asztali fájlban nincs téma.
 
 ```json
 {
@@ -217,7 +239,7 @@ Az Android és az asztali verzió ugyanazt a JSON-t használja, ezért a **Beál
 
 ## Ismert korlátok
 
-* Az asztali verzióban nincs Google-bejelentkezés, ott a fájlos mentés/betöltés a megoldás.
+* Az asztali verzióban nincs Google-bejelentkezés, ott a fájlos mentés/betöltés a megoldás (Androidon is elérhető ugyanaz a fájlos út).
 * Néhány adó csak saját, nem szabványos lejátszóval hallgatható, vagy időnként váltogatja a stream címét. Ilyenkor frissítsd az adólistát.
 * Az adók logói és adásai a jogtulajdonosaiké, az app csak a nyilvános streamekre hivatkozik.
 

@@ -1,6 +1,9 @@
 package hu.sleepy.radio
 
 import android.app.Application
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import org.json.JSONObject
 import android.content.ComponentName
 import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.AndroidViewModel
@@ -167,6 +170,31 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnectSync() {
         Store.setSync(false)
         syncUi.value = SyncUi(message = "Leválasztva. A felhős mentés megmarad a Google Drive-on.")
+    }
+
+    // ---- fájlos mentés / betöltés (azonos JSON-formátum az asztali verzióval) ----
+    fun exportTo(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val msg = runCatching {
+                ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.toSyncJson().toByteArray(Charsets.UTF_8)) }
+                "Beállítások elmentve a fájlba."
+            }.getOrElse { "Mentési hiba: ${it.message ?: it.javaClass.simpleName}" }
+            syncUi.value = SyncUi(message = msg)
+        }
+    }
+
+    fun importFrom(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val msg = try {
+                val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val o = JSONObject(text)
+                if (o.optString("app") != "android.Radio") "Ez nem android.Radio beállításfájl."
+                else { Store.importFile(o); "Betöltve: ${Store.favorites.value.size} kedvenc." }
+            } catch (e: Exception) {
+                "Betöltési hiba: ${e.message ?: e.javaClass.simpleName}"
+            }
+            syncUi.value = SyncUi(message = msg)
+        }
     }
 
     override fun onCleared() {
