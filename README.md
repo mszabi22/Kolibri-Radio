@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Magyar online rádiók a zsebedben, az autódban és az asztalodon.</strong><br>
-  Háttérben is szól, Android Auto-t is tud, a kedvenceid pedig követnek az eszközről eszközre.
+  Háttérben is szól, Android Auto-t is tud, a kedvenceidet pedig költöztetheted eszközről eszközre.
 </p>
 
 <p align="center">
