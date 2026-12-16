@@ -1,0 +1,86 @@
+:root {
+  --night: #0C1428;
+  --panel: #111B36;
+  --line: #22325A;
+  --text: #E8ECF4;
+  --muted: #8E9AB8;
+  --amber: #FFB000;
+  --amber-soft: rgba(255, 176, 0, .12);
+  font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--text); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 250px 1fr; grid-template-rows: 1fr auto; height: 100vh; }
+
+/* ---- oldalsáv ---- */
+.side { grid-row: 1 / 2; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; padding: 20px 0 12px; }
+.brand { display: flex; align-items: center; gap: 10px; margin: 0 20px 20px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.brand img { border-radius: 8px; }
+.tabs { display: flex; flex-direction: column; margin-bottom: 14px; }
+.tabs button { text-align: left; background: none; border: 0; padding: 9px 20px; color: var(--muted); font-size: 15px; border-left: 3px solid transparent; }
+.tabs button:hover { color: var(--text); }
+.tabs button.on { color: var(--text); border-left-color: var(--amber); background: var(--amber-soft); font-weight: 600; }
+.tabs span { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.genres-title { margin: 6px 20px 6px; color: var(--muted); font-size: 13px; }
+.genres { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
+.genres button { width: 100%; display: flex; justify-content: space-between; background: none; border: 0; padding: 6px 20px; color: var(--muted); text-align: left; font-size: 14px; border-left: 3px solid transparent; }
+.genres button:hover { color: var(--text); }
+.genres button.on { color: var(--amber); border-left-color: var(--amber); font-weight: 600; }
+.genres small { opacity: .7; font-size: 12px; align-self: center; }
+.side-foot { padding: 10px 14px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.ghost { background: none; border: 0; color: var(--muted); text-align: left; padding: 6px 6px; border-radius: 6px; font-size: 13px; }
+.ghost:hover { color: var(--text); background: rgba(255,255,255,.05); }
+.status { margin: 4px 6px 0; min-height: 1.2em; font-size: 12px; color: var(--amber); }
+
+/* ---- lista ---- */
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.search { padding: 18px 28px 10px; }
+.search input { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 11px 18px; font-size: 15px; }
+.search input::placeholder { color: var(--muted); }
+.list { list-style: none; margin: 0; padding: 0 12px 16px; overflow-y: auto; flex: 1; min-height: 0; }
+.row { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 14px; padding: 9px 16px; border-bottom: 1px solid rgba(34,50,90,.55); cursor: pointer; border-left: 3px solid transparent; }
+.row:hover { background: rgba(255,255,255,.035); }
+.row.cur { background: var(--amber-soft); border-left-color: var(--amber); }
+.logo { width: 48px; height: 48px; border-radius: 10px; background: #1B2A50 center/contain no-repeat; display: grid; place-items: center; overflow: hidden; }
+.logo img { width: 100%; height: 100%; object-fit: contain; }
+.r-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-meta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.heart { background: none; border: 0; padding: 8px; border-radius: 50%; color: var(--muted); display: grid; }
+.heart:hover { color: var(--text); background: rgba(255,255,255,.06); }
+.heart.on { color: var(--amber); }
+.empty { text-align: center; color: var(--muted); margin: 60px 20px; white-space: pre-line; }
+
+/* ---- lejátszó + hangoló skála ---- */
+.player { grid-column: 1 / -1; background: var(--panel); border-top: 1px solid var(--line); }
+.scale { position: relative; height: 22px; margin: 0 24px; background:
+  repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 12px) bottom/100% 8px no-repeat,
+  repeating-linear-gradient(90deg, #3A4C7A 0 2px, transparent 2px 60px) bottom/100% 15px no-repeat; }
+.needle { position: absolute; bottom: 0; top: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--amber); box-shadow: 0 0 10px rgba(255,176,0,.55); transition: left .6s cubic-bezier(.2,.8,.2,1); left: 0; }
+.player-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 10px 24px 14px; }
+.now { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.now img { border-radius: 10px; background: #1B2A50; object-fit: contain; }
+.now-text { min-width: 0; }
+.now-name { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-title { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.ctrl { display: flex; align-items: center; gap: 10px; }
+.ctrl button { background: none; border: 0; color: var(--text); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.ctrl button:hover { background: rgba(255,255,255,.07); }
+.ctrl .play { width: 54px; height: 54px; background: var(--amber); color: var(--night); }
+.ctrl .play:hover { background: #ffc233; }
+.vol { justify-self: end; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.vol input { width: 130px; accent-color: var(--amber); }
+.spin { width: 22px; height: 22px; border: 3px solid rgba(12,20,40,.25); border-top-color: var(--night); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: 200px 1fr; }
+  .vol { display: none; }
+  .player-row { grid-template-columns: 1fr auto; }
+}
+@media (prefers-reduced-motion: reduce) { .needle { transition: none; } .spin { animation-duration: 2s; } }

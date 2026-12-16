@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <rect width="108" height="108" rx="24" fill="#101B33"/>
+  <path d="M61.09,52.54 A9,9 0 0 0 61.09,41.46 M46.91,41.46 A9,9 0 0 0 46.91,52.54" stroke="#FFB000" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <path d="M67,57.16 A16.5,16.5 0 0 0 67,36.84 M41,36.84 A16.5,16.5 0 0 0 41,57.16" stroke="#FFB000" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <path d="M72.91,61.78 A24,24 0 0 0 72.91,32.22 M35.09,32.22 A24,24 0 0 0 35.09,61.78" stroke="#FFB000" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <path d="M34,74 L34,69.5 M38,74 L38,69.5 M46,74 L46,69.5 M50,74 L50,69.5 M58,74 L58,69.5 M62,74 L62,69.5 M70,74 L70,69.5 M74,74 L74,69.5" stroke="#E8ECF4" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  <path d="M30,74 L30,66 M42,74 L42,66 M54,74 L54,66 M66,74 L66,66 M78,74 L78,66" stroke="#E8ECF4" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+  <path d="M30,74 L78,74" stroke="#E8ECF4" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <path d="M62,61 L62,81" stroke="#FFB000" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+  <circle cx="54.0" cy="47.0" r="3.8" fill="#FFB000"/>
+</svg>

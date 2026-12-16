@@ -1,0 +1,36 @@
+{
+  "name": "android-radio",
+  "productName": "android.Radio",
+  "version": "1.0.0",
+  "description": "Magyar online rádiók asztali lejátszója",
+  "main": "main.js",
+  "author": "mszabi22",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/mszabi22/android.Radio",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/icy-proxy.test.js",
+    "dist": "electron-builder --linux AppImage"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.1.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "hu.sleepy.radio.desktop",
+    "productName": "android.Radio",
+    "icon": "icon.png",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "genres.js", "icy-proxy.js", "renderer/**", "icon.png"],
+    "linux": {
+      "target": "AppImage",
+      "category": "AudioVideo",
+      "executableName": "android-radio",
+      "artifactName": "android.Radio-${version}-x86_64.AppImage",
+      "synopsis": "Magyar online rádiók"
+    }
+  }
+}
