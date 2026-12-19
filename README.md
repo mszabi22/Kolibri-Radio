@@ -37,6 +37,7 @@
 | Keresés névre és műfajra, szűrés zenei műfaj szerint | ✅ | ✅ |
 | Beállítások **fájlba mentése / betöltése** (a két verzió között átvihető) | ✅ | ✅ |
 | Tálcaikon (lejátszás, léptetés, kilépés), bezárás a tálcára | – | ✅ |
+| Android TV / TV box (távirányító, tévés kezdőképernyő) | ✅ | – |
 | Névjegy panel (verzió, készítő, forráskód, licenc) | ✅ | ✅ |
 | Automatikus telepítés a rendszerbe (alkalmazásmenü, ikon) | – | ✅ |
 | Világos és sötét téma | ✅ | sötét |
@@ -61,6 +62,8 @@ Kész csomagokat a [**Releases**](https://github.com/mszabi22/android.Radio/rele
 3. Első indításkor engedélyezd az értesítéseket (Android 13-tól kell), ez jeleníti meg az aktuális számot.
 
 Android 8.0 (API 26) vagy újabb szükséges.
+
+**Android TV / TV box (pl. Xiaomi Mi Box):** az app a tévés kezdőképernyőn is megjelenik (rádiós bannerrel), és távirányítóval vezérelhető. A **Vissza** gomb kétszeri megnyomása leállítja a zenét és kilép az appból (az első megnyomás csak figyelmeztet; ha éppen nem szól semmi, azonnal kilép). A **Kezdőlap** gomb a háttérben hagyja a lejátszást. Ha korábbi verziót már telepítettél, az új APK-t simán felülre telepítheted, a beállításaid megmaradnak.
 
 ### Linux (AppImage)
 

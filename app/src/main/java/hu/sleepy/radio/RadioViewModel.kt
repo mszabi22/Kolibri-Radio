@@ -133,6 +133,11 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             c.play()
         }
     }
+    /** Leállítja és kiüríti a lejátszót; a szolgáltatás magától leáll, amikor az app kilép. */
+    fun stopPlayback() {
+        controller?.run { stop(); clearMediaItems() }
+    }
+
     fun next() { controller?.seekToNextMediaItem() }
     fun previous() { controller?.seekToPreviousMediaItem() }
 
