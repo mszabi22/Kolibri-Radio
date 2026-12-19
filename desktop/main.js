@@ -4,9 +4,11 @@ const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const Genres = require('./genres');
+const Alarm = require('./alarm');
 const { createProxy } = require('./icy-proxy');
 
 // Médiabillentyűk és MPRIS (a környezet médiavezérlői) Linuxon
+app.commandLine.appendSwitch('lang', 'hu');                       // magyar nyelvű beépített elemek (24 órás időválasztó)
 app.commandLine.appendSwitch('enable-features', 'MediaSessionService,HardwareMediaKeyHandling');
 // AppImage-ben a chrome-sandbox nem kap SUID-jogot; az app csak saját, helyi tartalmat tölt be.
 if (process.platform === 'linux') app.commandLine.appendSwitch('no-sandbox');
@@ -20,7 +22,8 @@ let win = null;
 let tray = null;
 let quitting = false;
 let proxyPort = 0;
-let playerState = { playing: false, name: '', title: '' };
+let playerState = { playing: false, name: '', title: '', sleepEnds: 0 };
+const startHidden = process.argv.includes('--hidden');
 
 function normalize(list) {
   const seen = new Set();
@@ -81,10 +84,11 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1080, height: 720, minWidth: 760, minHeight: 520,
     backgroundColor: '#0C1428', title: 'android.Radio', icon: path.join(__dirname, 'icon.png'),
-    autoHideMenuBar: true,
+    autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
   win.setMenu(null);
+  win.once('ready-to-show', () => { if (!(startHidden && tray)) win.show(); });
   // A bezárás a tálcára teszi az appot (a zene szól tovább); kilépés: tálca menü → Kilépés.
   win.on('close', (e) => { if (!quitting && tray) { e.preventDefault(); win.hide(); } });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -98,7 +102,7 @@ function toggleWindow() { if (win && win.isVisible() && win.isFocused()) win.hid
 
 function updateTray() {
   if (!tray) return;
-  const { playing, name, title } = playerState;
+  const { playing, name, title, sleepEnds } = playerState;
   tray.setToolTip(name ? (title ? `${name} – ${title}` : name) : 'android.Radio');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Megnyitás / elrejtés', click: toggleWindow },
@@ -107,6 +111,12 @@ function updateTray() {
     { label: 'Előző adó', enabled: !!name, click: () => send('prev') },
     { label: 'Következő adó', enabled: !!name, click: () => send('next') },
     { type: 'separator' },
+    { type: 'separator' },
+    {
+      label: sleepEnds ? `Elalvás-időzítő (kikapcsol: ${new Date(sleepEnds).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })})` : 'Elalvás-időzítő',
+      submenu: [15, 30, 45, 60, 90].map((m) => ({ label: `${m} perc`, click: () => send('sleep:' + m) }))
+        .concat([{ type: 'separator' }, { label: 'Időzítő törlése', enabled: !!sleepEnds, click: () => send('sleep:off') }])
+    },
     { label: 'Névjegy', click: () => { showWindow(); send('about'); } },
     { label: 'Kilépés', click: () => { quitting = true; app.quit(); } }
   ]));
@@ -121,6 +131,39 @@ function createTray() {
   } catch (_) { tray = null; }
 }
 
+// ---------- ébresztő (a főfolyamatban, hogy az ablak elrejtve is működjön) ----------
+let alarm = null;
+let alarmNext = null;
+ipcMain.on('alarm:set', (_e, a) => { alarm = a; alarmNext = Alarm.nextAlarm(a); });
+setInterval(() => {          // a falióra-időt hasonlítjuk, így altatás/felébresztés után is pontos
+  if (!alarmNext) return;
+  const late = Date.now() - alarmNext.getTime();
+  if (late < 0) return;
+  const once = !(alarm.days && alarm.days.length);
+  alarmNext = once ? null : Alarm.nextAlarm(alarm, new Date());
+  if (win && !win.isDestroyed() && !win.isVisible()) win.showInactive();
+  if (win && !win.isDestroyed()) win.webContents.send('alarm', { once, skipped: late > 10 * 60 * 1000 });     // 10 percnél régebbi (átaludt) ébresztést nem játszunk le
+}, 10000);
+
+// ---------- indítás a rendszerrel (tálcára, hogy az ébresztő működjön) ----------
+const dataHome = () => process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+const autostartFile = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'autostart', 'android-radio.desktop');
+ipcMain.handle('autostart:get', () => fs.existsSync(autostartFile()));
+ipcMain.handle('autostart:set', (_e, on) => {
+  try {
+    if (!on) { fs.rmSync(autostartFile(), { force: true }); return false; }
+    const installed = path.join(dataHome(), 'android-radio', 'android.Radio.AppImage');
+    const target = fs.existsSync(installed) ? installed : process.env.APPIMAGE;
+    if (!target) return false;                                 // fejlesztői módban nincs mit beállítani
+    fs.mkdirSync(path.dirname(autostartFile()), { recursive: true });
+    fs.writeFileSync(autostartFile(), [
+      '[Desktop Entry]', 'Type=Application', 'Name=android.Radio', 'Comment=Magyar online rádiók (tálcára indul)',
+      `Exec="${target}" --hidden`, 'Icon=android-radio', 'Terminal=false', 'X-GNOME-Autostart-enabled=true', ''
+    ].join('\n'));
+    return true;
+  } catch (_) { return fs.existsSync(autostartFile()); }
+});
+
 ipcMain.on('player:state', (_e, s) => { playerState = s || playerState; updateTray(); });
 
 // ---------- telepítés a rendszerbe (első indításkor, AppImage-ből) ----------
@@ -128,7 +171,7 @@ async function integrate() {
   const src = process.env.APPIMAGE;
   if (process.platform !== 'linux' || !src) return;
   try {
-    const dataDir = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+    const dataDir = dataHome();
     const appDir = path.join(dataDir, 'android-radio');
     const target = path.join(appDir, 'android.Radio.AppImage');
     const stamp = path.join(appDir, '.version');

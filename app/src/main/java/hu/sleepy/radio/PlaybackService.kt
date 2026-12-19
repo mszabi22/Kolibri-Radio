@@ -1,6 +1,11 @@
 package hu.sleepy.radio
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -68,7 +73,11 @@ class PlaybackService : MediaLibraryService() {
             // Szüneteltetett élő adás elavul: 20 mp után eldobjuk a kapcsolatot, folytatáskor újra élőben indul.
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 handler.removeCallbacks(stopIdle)
-                if (!playWhenReady) handler.postDelayed(stopIdle, 20_000)
+                if (!playWhenReady) {
+                    handler.postDelayed(stopIdle, 20_000)
+                    cancelRamp()
+                    player.volume = 1f
+                }
             }
 
             // Hálózati hiba: háromszor újrapróbáljuk
@@ -77,6 +86,7 @@ class PlaybackService : MediaLibraryService() {
             }
         })
         this.player = player
+        SleepTimer.onFire = { fadeOutAndPause() }
 
         val openApp = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
@@ -101,11 +111,84 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        SleepTimer.onFire = null
+        SleepTimer.cancel()
         handler.removeCallbacksAndMessages(null)
         scope.cancel()
         session?.run { player.release(); release() }
         session = null
         super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------- elalvás-időzítő és ébresztő
+
+    private var ramp: Runnable? = null
+
+    private fun cancelRamp() {
+        ramp?.let { handler.removeCallbacks(it) }
+        ramp = null
+    }
+
+    /** Hangerő fokozatos emelése 0-ról 1-re (ébresztés). */
+    private fun rampVolume(seconds: Int) {
+        cancelRamp()
+        var t = 0
+        val r = object : Runnable {
+            override fun run() {
+                t++
+                player.volume = (t / seconds.toFloat()).coerceAtMost(1f)
+                if (t < seconds) handler.postDelayed(this, 1000) else ramp = null
+            }
+        }
+        ramp = r
+        handler.postDelayed(r, 1000)
+    }
+
+    /** Elalvás-időzítő lejártakor: 3 másodperc alatt elhalkul, aztán megáll. */
+    private fun fadeOutAndPause() {
+        if (!player.isPlaying && !player.playWhenReady) return
+        cancelRamp()
+        var i = 0
+        val steps = 20
+        handler.post(object : Runnable {
+            override fun run() {
+                i++
+                player.volume = (1f - i / steps.toFloat()).coerceAtLeast(0f)
+                if (i < steps) handler.postDelayed(this, 150) else {
+                    player.pause()
+                    player.volume = 1f
+                }
+            }
+        })
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_ALARM) startAlarmPlayback()
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun startAlarmPlayback() {
+        val station = Store.alarm.value.station
+        if (station == null) { stopSelf(); return }
+
+        // A háttérből indított előtér-szolgáltatásnak azonnal kell egy értesítés; a Media3 sajátja utána átveszi.
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(ALARM_CHANNEL, "Ébresztő", NotificationManager.IMPORTANCE_LOW))
+        val n = Notification.Builder(this, ALARM_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Ébresztő")
+            .setContentText(station.name)
+            .build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(ALARM_NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        else startForeground(ALARM_NOTIF_ID, n)
+
+        retries = 0
+        player.volume = 0f
+        player.setMediaItems(listOf(station.toMediaItem()), 0, C.TIME_UNSET)
+        player.prepare()
+        player.play()
+        rampVolume(60)
+        handler.postDelayed({ nm.cancel(ALARM_NOTIF_ID) }, 10_000)
     }
 
     // ---------------------------------------------------------------- böngészhető könyvtár (Android Auto)
@@ -217,5 +300,8 @@ class PlaybackService : MediaLibraryService() {
         private const val GENRES = "genres"
         private const val ALL = "all"
         private const val GENRE_PREFIX = "genre:"
+        const val ACTION_ALARM = "hu.sleepy.radio.PLAY_ALARM"
+        private const val ALARM_CHANNEL = "alarm"
+        private const val ALARM_NOTIF_ID = 4712
     }
 }

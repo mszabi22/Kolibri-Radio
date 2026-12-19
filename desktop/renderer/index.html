@@ -12,12 +12,13 @@
     <aside class="side">
       <h1 class="brand"><img src="../icon.png" alt="" width="34" height="34">android.Radio</h1>
       <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="all" class="on">Összes adó</button>
         <button role="tab" data-tab="fav">Kedvencek <span id="favCount"></span></button>
+        <button role="tab" data-tab="all">Összes adó</button>
       </nav>
       <div class="genres-title">Műfajok</div>
       <ul id="genres" class="genres"></ul>
       <div class="side-foot">
+        <button id="alarmBtn" class="ghost">Ébresztő</button>
         <button id="export" class="ghost">Beállítások mentése fájlba</button>
         <button id="import" class="ghost">Beállítások betöltése</button>
         <button id="refresh" class="ghost">Adólista frissítése</button>
@@ -53,14 +54,20 @@
             <svg viewBox="0 0 24 24" width="22" height="22"><path d="M16 6h2v12h-2zM4 6l10.5 6L4 18z" fill="currentColor"/></svg>
           </button>
         </div>
-        <label class="vol">Hangerő
-          <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
-        </label>
+        <div class="right">
+          <button id="sleepBtn" class="sleep" aria-label="Elalvás-időzítő" title="Elalvás-időzítő">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+            <span id="sleepLeft"></span>
+          </button>
+          <label class="vol">Hangerő
+            <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
+          </label>
+        </div>
       </div>
     </footer>
   </div>
 
-  <dialog id="about" aria-labelledby="aboutTitle">
+  <dialog id="about" class="dlg" aria-labelledby="aboutTitle">
     <form method="dialog">
       <img src="../icon.png" width="88" height="88" alt="" class="about-icon">
       <h2 id="aboutTitle">android.Radio</h2>
@@ -78,7 +85,46 @@
       <button class="about-close" value="close">Bezárás</button>
     </form>
   </dialog>
+  <dialog id="sleepDlg" class="dlg" aria-labelledby="sleepTitle">
+    <form method="dialog">
+      <h2 id="sleepTitle">Elalvás-időzítő</h2>
+      <p id="sleepInfo" class="about-desc"></p>
+      <div class="chips">
+        <button type="button" data-min="15">15 perc</button>
+        <button type="button" data-min="30">30 perc</button>
+        <button type="button" data-min="45">45 perc</button>
+        <button type="button" data-min="60">60 perc</button>
+        <button type="button" data-min="90">90 perc</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="sleepOff" class="text-btn">Időzítő törlése</button>
+        <button class="about-close" value="close">Bezárás</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="alarmDlg" class="dlg" aria-labelledby="alarmTitle">
+    <form method="dialog">
+      <h2 id="alarmTitle">Ébresztő</h2>
+      <label class="check"><input type="checkbox" id="alEnabled"> Bekapcsolva</label>
+      <div class="field"><label for="alTime">Idő</label><input type="time" id="alTime" value="07:00"></div>
+      <div class="field"><span>Napok</span>
+        <div class="days" id="alDays">
+          <button type="button" data-d="1">H</button><button type="button" data-d="2">K</button><button type="button" data-d="3">Sze</button>
+          <button type="button" data-d="4">Cs</button><button type="button" data-d="5">P</button><button type="button" data-d="6">Szo</button><button type="button" data-d="7">V</button>
+        </div>
+      </div>
+      <p class="hint">Ha egy nap sincs kijelölve, az ébresztő egyszer szól.</p>
+      <div class="field"><label for="alStation">Csatorna</label><select id="alStation"></select></div>
+      <label class="check"><input type="checkbox" id="alAuto"> Induljon a rendszerrel (a tálcára)</label>
+      <p id="alNext" class="next"></p>
+      <p class="about-note">A hang egy perc alatt fokozatosan erősödik. Az ébresztéshez az appnak futnia kell (a tálcán), a gép pedig ne legyen alvó állapotban.</p>
+      <button class="about-close" value="close">Kész</button>
+    </form>
+  </dialog>
+
   <script src="../genres.js"></script>
+  <script src="../alarm.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

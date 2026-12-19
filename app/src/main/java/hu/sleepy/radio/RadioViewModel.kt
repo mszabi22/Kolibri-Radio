@@ -29,7 +29,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     val error = MutableStateFlow<String?>(null)
     val query = MutableStateFlow("")
     val genre = MutableStateFlow<String?>(null)
-    val onlyFavorites = MutableStateFlow(false)
+    val onlyFavorites = MutableStateFlow(Store.favorites.value.isNotEmpty())   // alapnézet: a kedvencek (ha van)
 
     val genres: StateFlow<List<String>> = all.map { list ->
         list.flatMap { it.tags }.groupingBy { it }.eachCount()
@@ -135,6 +135,14 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun next() { controller?.seekToNextMediaItem() }
     fun previous() { controller?.seekToPreviousMediaItem() }
+
+    // ---- elalvás-időzítő, ébresztő ----
+    fun startSleep(minutes: Int) = SleepTimer.start(minutes)
+    fun cancelSleep() = SleepTimer.cancel()
+    fun saveAlarm(a: Alarm) {
+        Store.setAlarm(a)
+        AlarmScheduler.update(ctx)
+    }
 
     // ---- fájlos mentés / betöltés (azonos JSON-formátum az asztali verzióval) ----
     fun exportTo(uri: Uri) {

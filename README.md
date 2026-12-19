@@ -31,7 +31,9 @@
 | Aktuális szám (előadó – cím) az értesítésben / a lejátszóban | ✅ | ✅ |
 | Lezárási képernyő és értesítési sáv vezérlők, fülhallgató-gombok | ✅ | ✅ (médiabillentyűk, MPRIS) |
 | **Android Auto** | ✅ | – |
-| Kedvencek | ✅ | ✅ |
+| Kedvencek (ez az alapnézet) | ✅ | ✅ |
+| **Elalvás-időzítő** (15–90 perc, a hang lassan elhalkul) | ✅ | ✅ |
+| **Ébresztő** kiválasztott csatornával (napokra is, fokozatosan erősödő hanggal) | ✅ | ✅ |
 | Keresés névre és műfajra, szűrés zenei műfaj szerint | ✅ | ✅ |
 | Beállítások **fájlba mentése / betöltése** (a két verzió között átvihető) | ✅ | ✅ |
 | Tálcaikon (lejátszás, léptetés, kilépés), bezárás a tálcára | – | ✅ |
@@ -69,6 +71,8 @@ chmod +x android.Radio-*-x86_64.AppImage
 
 **Első indításkor az app magától települ a rendszerbe:** átmásolja magát a `~/.local/share/android-radio/` mappába, és létrehozza az alkalmazásmenü-bejegyzést meg az ikont. Ezután a letöltött fájlt akár törölheted, az **android.Radio** megtalálható az alkalmazásmenüben (Hang és videó kategória). Új verziónál a következő indításkor frissíti magát. Rendszergazdai jog nem kell.
 
+**Elalvás-időzítő és ébresztő:** a lejátszósáv holdikonjával 15–90 percre időzíthető a kikapcsolás (a tálcaikon menüjében is), az oldalsáv **Ébresztő** gombjával pedig időpont, napok és csatorna állítható be. Az ébresztő a tálcán futó appban szól, ezért az ablakot nyugodtan bezárhatod. A *Induljon a rendszerrel* jelölőnégyzettel bejelentkezéskor magától, a tálcára indul. A gép ne legyen alvó állapotban, mert a számítógépet az app nem tudja felébreszteni.
+
 **Tálcaikon:** az ablak bezárása a tálcára teszi az appot, a zene szól tovább. A tálcaikon menüjéből lehet lejátszani/szüneteltetni, adót váltani, az ablakot elővenni, a **Névjegy** panelt megnyitni (az `F1` billentyű is ezt hozza elő) vagy **kilépni**. Az egérrel fölé állva látszik az aktuális adó és szám. (GNOME alatt a tálcához az *AppIndicator* bővítmény kell.)
 
 Eltávolítás:
@@ -85,6 +89,14 @@ Ha a rendszered nem tud AppImage-et futtatni, telepítsd a FUSE 2 csomagot (`sud
 ```
 
 A beállításaid a `~/.config/android.Radio/` mappában vannak.
+
+---
+
+## Elalvás-időzítő és ébresztő (Android)
+
+* **Elalvás-időzítő:** a lejátszósáv holdikonjával 15, 30, 45, 60 vagy 90 percre állítható. Lejáratkor a hang három másodperc alatt elhalkul, majd a lejátszás megáll. Az időzítő a háttérben, kikapcsolt kijelzővel is működik.
+* **Ébresztő:** a felső sor óra-ikonjával nyílik. Beállítható az időpont, a napok (ha egyik sincs kijelölve, egyszer szól) és a csatorna a kedvencek vagy az összes adó közül. A hang egy perc alatt fokozatosan erősödik. A riasztás a telefon ébresztő-ikonjaként az állapotsoron is látszik, és újraindítás után is megmarad.
+* Android 12-től a pontos ébresztéshez külön engedély kell, erre az app rákérdez (*Beállítások → Alkalmazások → Különleges hozzáférés → Ébresztők és emlékeztetők*). Az ébresztő a **médiahangerőn** szól, és az akkumulátor-optimalizálás ne tiltsa le az appot.
 
 ---
 
@@ -185,10 +197,13 @@ android.Radio/
 │       ├── PlaybackService.kt    háttér-lejátszó + médiakönyvtár (értesítés, Android Auto)
 │       ├── StationRepository.kt  adólista (Radio Browser) + gyorsítótár
 │       ├── Store.kt              kedvencek és beállítások
+│       ├── SleepTimer.kt         elalvás-időzítő
+│       ├── Alarm.kt              ébresztő (AlarmManager) + újraindítás utáni visszaállítás
 │       ├── RadioViewModel.kt     felület állapota, a lejátszó vezérlése
 │       └── Ui.kt, Theme.kt       Compose felület
 ├── desktop/                      Linux-verzió (Electron → AppImage)
 │   ├── main.js, preload.js       főfolyamat, adólista, fájlkezelés
+│   ├── alarm.js                  az ébresztő időpont-számítása (főfolyamat és felület)
 │   ├── icy-proxy.js              helyi proxy: kiolvassa az aktuális számot az adásból
 │   ├── scripts/after-pack.js     indító-burkoló (sandbox-kapcsolók az AppImage-hez)
 │   └── renderer/                 felület

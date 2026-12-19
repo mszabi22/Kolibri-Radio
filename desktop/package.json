@@ -30,6 +30,7 @@
       "main.js",
       "preload.js",
       "genres.js",
+      "alarm.js",
       "icy-proxy.js",
       "renderer/**",
       "icon.png"

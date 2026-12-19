@@ -5,6 +5,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -22,9 +26,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -58,6 +65,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -66,6 +75,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,6 +87,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,6 +112,8 @@ fun RadioScreen(vm: RadioViewModel) {
     val favorites by Store.favorites.collectAsStateWithLifecycle()
     val playingId by vm.playingId.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
+    var showAlarm by remember { mutableStateOf(false) }
+    val alarm by Store.alarm.collectAsStateWithLifecycle()
     val favIds = remember(favorites) { favorites.map { it.id }.toSet() }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -105,6 +122,10 @@ fun RadioScreen(vm: RadioViewModel) {
             TopAppBar(
                 title = { Text("android.Radio", fontWeight = FontWeight.SemiBold) },
                 actions = {
+                    IconButton(onClick = { showAlarm = true }) {
+                        Icon(Icons.Filled.Alarm, "Ébresztő",
+                            tint = if (alarm.enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                    }
                     IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, "Beállítások") }
                 },
             )
@@ -124,9 +145,9 @@ fun RadioScreen(vm: RadioViewModel) {
                 shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            TabRow(selectedTabIndex = if (onlyFavs) 1 else 0) {
-                Tab(selected = !onlyFavs, onClick = { vm.onlyFavorites.value = false }, text = { Text("Összes") })
+            TabRow(selectedTabIndex = if (onlyFavs) 0 else 1) {
                 Tab(selected = onlyFavs, onClick = { vm.onlyFavorites.value = true }, text = { Text("Kedvencek (${favorites.size})") })
+                Tab(selected = !onlyFavs, onClick = { vm.onlyFavorites.value = false }, text = { Text("Összes") })
             }
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -168,6 +189,7 @@ fun RadioScreen(vm: RadioViewModel) {
     }
 
     if (showSettings) SettingsSheet(vm) { showSettings = false }
+    if (showAlarm) AlarmSheet(vm, all, favorites) { showAlarm = false }
 }
 
 @Composable
@@ -223,6 +245,8 @@ private fun MiniPlayer(vm: RadioViewModel) {
     val name by vm.stationName.collectAsStateWithLifecycle()
     val title by vm.nowTitle.collectAsStateWithLifecycle()
     val multi by vm.hasPrevNext.collectAsStateWithLifecycle()
+    val sleepEnds by SleepTimer.endsAt.collectAsStateWithLifecycle()
+    var showSleep by remember { mutableStateOf(false) }
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
         Row(
@@ -237,12 +261,17 @@ private fun MiniPlayer(vm: RadioViewModel) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            IconButton(onClick = { showSleep = true }) {
+                Icon(Icons.Filled.Bedtime, "Elalvás-időzítő",
+                    tint = if (sleepEnds != null) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            }
             if (multi) IconButton(onClick = vm::previous) { Icon(Icons.Filled.SkipPrevious, "Előző adó") }
             FilledIconButton(onClick = vm::toggle, modifier = Modifier.size(48.dp)) {
                 if (buffering) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
                 else Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Szünet" else "Lejátszás")
             }
             if (multi) IconButton(onClick = vm::next) { Icon(Icons.Filled.SkipNext, "Következő adó") }
+            if (showSleep) SleepDialog(vm) { showSleep = false }
         }
     }
 }
@@ -363,5 +392,187 @@ private fun LinkButton(text: String, onClick: () -> Unit) {
     Text(
         text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.clickable(onClick = onClick).padding(vertical = 2.dp),
+    )
+}
+
+// ------------------------------------------------------------------ elalvás-időzítő
+
+@Composable
+private fun SleepDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
+    val endsAt by SleepTimer.endsAt.collectAsStateWithLifecycle()
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { value = System.currentTimeMillis(); delay(1000) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Elalvás-időzítő") },
+        text = {
+            Column {
+                val end = endsAt
+                if (end != null) {
+                    val left = ((end - now) / 1000).coerceAtLeast(0)
+                    Text(
+                        "Kikapcsol: %d:%02d múlva".format(left / 60, left % 60),
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                } else {
+                    Text("A zene a kiválasztott idő múlva lassan elhalkul és leáll.", modifier = Modifier.padding(bottom = 8.dp))
+                }
+                listOf(15, 30, 45, 60, 90).forEach { m ->
+                    Text(
+                        "$m perc", style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().clickable { vm.startSleep(m); onDismiss() }.padding(vertical = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Bezárás") } },
+        dismissButton = {
+            if (endsAt != null) TextButton(onClick = { vm.cancelSleep(); onDismiss() }) { Text("Időzítő törlése") }
+        },
+    )
+}
+
+// ------------------------------------------------------------------ ébresztő
+
+private val DAY_LABELS = listOf("H", "K", "Sze", "Cs", "P", "Szo", "V")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AlarmSheet(vm: RadioViewModel, all: List<Station>, favorites: List<Station>, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val alarm by Store.alarm.collectAsStateWithLifecycle()
+    var pickTime by remember { mutableStateOf(false) }
+    var pickStation by remember { mutableStateOf(false) }
+    val canExact = AlarmScheduler.canSchedule(ctx)
+    val next = AlarmScheduler.nextTrigger(alarm)
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Ébresztő", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = alarm.enabled, enabled = alarm.station != null,
+                    onCheckedChange = { vm.saveAlarm(alarm.copy(enabled = it)) },
+                )
+            }
+
+            Text(
+                "%02d:%02d".format(alarm.hour, alarm.minute),
+                style = MaterialTheme.typography.displayMedium,
+                color = if (alarm.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.clickable { pickTime = true }.padding(vertical = 4.dp),
+            )
+
+            Text("Napok (ha egy sincs kijelölve, egyszer szól)", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                DAY_LABELS.forEachIndexed { i, label ->
+                    val day = i + 1
+                    val on = day in alarm.days
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape)
+                            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { vm.saveAlarm(alarm.copy(days = if (on) alarm.days - day else alarm.days + day)) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMedium,
+                            color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            Text("Csatorna", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = { pickStation = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(alarm.station?.name ?: "Válassz csatornát", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+
+            if (!canExact) {
+                Text(
+                    "A pontos ébresztéshez engedély kell az Android beállításaiban.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = {
+                    if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
+                        Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+                    )
+                }) { Text("Engedély megadása") }
+            } else if (next != null) {
+                Text(
+                    "Következő ébresztés: " + DateTimeFormatter.ofPattern("EEEE HH:mm", Locale("hu"))
+                        .format(Instant.ofEpochMilli(next).atZone(ZoneId.systemDefault())),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Text(
+                "A hang egy perc alatt fokozatosan erősödik. Az ébresztő a médiahangerőn szól, ezért ellenőrizd, hogy " +
+                    "az nincs lehalkítva. Az app működéséhez az akkumulátor-optimalizálás ne tiltsa le.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (pickTime) TimeDialog(alarm.hour, alarm.minute, onDismiss = { pickTime = false }) { h, m ->
+        pickTime = false
+        vm.saveAlarm(alarm.copy(hour = h, minute = m))
+    }
+    if (pickStation) StationPickerDialog(all, favorites, onDismiss = { pickStation = false }) { s ->
+        pickStation = false
+        vm.saveAlarm(alarm.copy(station = s))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeDialog(hour: Int, minute: Int, onDismiss: () -> Unit, onConfirm: (Int, Int) -> Unit) {
+    val state = rememberTimePickerState(initialHour = hour, initialMinute = minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onConfirm(state.hour, state.minute) }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Mégse") } },
+        text = { TimePicker(state = state) },
+    )
+}
+
+@Composable
+private fun StationPickerDialog(all: List<Station>, favorites: List<Station>, onDismiss: () -> Unit, onPick: (Station) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    val favIds = remember(favorites) { favorites.map { it.id }.toSet() }
+    val source = remember(all, favorites) { favorites + all.filter { it.id !in favIds } }
+    val list = remember(q, source) {
+        if (q.isBlank()) source else source.filter { it.name.contains(q.trim(), ignoreCase = true) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Csatorna választása") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Mégse") } },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = q, onValueChange = { q = it }, singleLine = true,
+                    placeholder = { Text("Keresés") }, modifier = Modifier.fillMaxWidth(),
+                )
+                LazyColumn(Modifier.heightIn(max = 340.dp).padding(top = 8.dp)) {
+                    items(list, key = { it.id }) { s ->
+                        ListItem(
+                            modifier = Modifier.clickable { onPick(s) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = { Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = if (s.genreLabel.isNotEmpty()) {
+                                { Text(s.genreLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            } else null,
+                            leadingContent = if (s.id in favIds) {
+                                { Icon(Icons.Filled.Favorite, null, tint = MaterialTheme.colorScheme.primary) }
+                            } else null,
+                        )
+                    }
+                }
+            }
+        },
     )
 }

@@ -12,8 +12,8 @@ android {
         applicationId = "hu.sleepy.radio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 11
+        versionName = "1.1"
     }
 
     // Saját kulcs a CI-ban / lokálisan környezeti változókból; hiányában a debug kulcs.

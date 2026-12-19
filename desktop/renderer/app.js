@@ -6,7 +6,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const state = {
   stations: [], favorites: [], tab: 'all', genre: null, q: '',
   queue: [], current: null, playing: false, buffering: false, title: '',
-  lastStationId: null, volume: 0.8, resumeOnStart: false, updatedAt: 0, port: 0
+  lastStationId: null, volume: 0.8, resumeOnStart: false, updatedAt: 0, port: 0,
+  sleepEnds: 0,
+  alarm: { enabled: false, time: '07:00', days: [], stationId: null, station: null }
 };
 
 const audio = new Audio();
@@ -26,7 +28,7 @@ function snapshot() {
 }
 function save(touch = true) {
   if (touch) state.updatedAt = Date.now();
-  window.radio.saveStore(snapshot());
+  window.radio.saveStore({ ...snapshot(), alarm: state.alarm });
 }
 function say(msg) {
   const el = $('#status'); el.textContent = msg;
@@ -76,9 +78,17 @@ function renderList() {
   } else empty.hidden = true;
 }
 
+let lastReport = '';
+function report() {
+  const s = state.current;
+  const r = { playing: state.playing || state.buffering, name: s ? s.name : '', title: state.title, sleepEnds: state.sleepEnds };
+  const key = JSON.stringify(r);
+  if (key !== lastReport) { lastReport = key; window.radio.reportState(r); }
+}
+
 function renderPlayer() {
   const s = state.current;
-  window.radio.reportState({ playing: state.playing || state.buffering, name: s ? s.name : '', title: state.title });
+  report();
   $('#player').hidden = !s;
   if (!s) return;
   $('#nowName').textContent = s.name;
@@ -109,6 +119,7 @@ function updateMediaSession() {
 
 // ---------- lejátszás ----------
 function play(s, ctx) {
+  clearInterval(fadeInt); clearInterval(rampInt); audio.volume = state.volume;
   state.queue = ctx.length ? ctx.slice(0, 500) : [s];
   state.current = s; state.title = ''; state.buffering = true; state.playing = false;
   state.lastStationId = s.id; save(false);
@@ -134,8 +145,108 @@ audio.addEventListener('error', () => {
   if (!audio.getAttribute('src')) return;
   state.playing = false; state.buffering = false; state.title = 'Az adás nem elérhető'; renderPlayer();
 });
-window.radio.onCommand((c) => { if (c === 'about') openAbout(); else if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
+window.radio.onCommand((c) => { if (c.startsWith('sleep:')) { c === 'sleep:off' ? cancelSleep() : startSleep(+c.slice(6)); } else if (c === 'about') openAbout(); else if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
 window.radio.onTitle((t) => { state.title = t; renderPlayer(); });
+
+// ---------- elalvás-időzítő ----------
+let sleepInt = null, fadeInt = null, rampInt = null;
+
+function fmt(ms) {
+  const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+}
+function renderSleep() {
+  const on = state.sleepEnds > 0, left = state.sleepEnds - Date.now();
+  $('#sleepBtn').classList.toggle('on', on);
+  $('#sleepLeft').textContent = on ? fmt(left) : '';
+  $('#sleepInfo').textContent = on ? `A zene ${fmt(left)} múlva elhalkul és leáll.` : 'A zene a kiválasztott idő múlva lassan elhalkul és leáll.';
+  $('#sleepOff').hidden = !on;
+  report();
+}
+function startSleep(min) {
+  clearInterval(sleepInt);
+  state.sleepEnds = Date.now() + min * 60000;
+  sleepInt = setInterval(tickSleep, 1000);
+  renderSleep();
+}
+function cancelSleep() { clearInterval(sleepInt); sleepInt = null; state.sleepEnds = 0; renderSleep(); }
+function tickSleep() {
+  if (Date.now() >= state.sleepEnds) { cancelSleep(); fadeOutAndPause(); } else renderSleep();
+}
+function fadeOutAndPause() {
+  if (!state.playing && !state.buffering) return;
+  clearInterval(fadeInt); clearInterval(rampInt);
+  let i = 0;
+  fadeInt = setInterval(() => {
+    audio.volume = Math.max(0, state.volume * (1 - ++i / 20));
+    if (i >= 20) { clearInterval(fadeInt); pause(); audio.volume = state.volume; }
+  }, 150);
+}
+$('#sleepBtn').addEventListener('click', () => { renderSleep(); $('#sleepDlg').showModal(); });
+document.querySelectorAll('#sleepDlg [data-min]').forEach((b) => b.addEventListener('click', () => { startSleep(+b.dataset.min); $('#sleepDlg').close(); }));
+$('#sleepOff').addEventListener('click', () => { cancelSleep(); $('#sleepDlg').close(); });
+
+// ---------- ébresztő ----------
+function renderAlarmBtn() {
+  const a = state.alarm;
+  $('#alarmBtn').textContent = a.enabled ? `Ébresztő · ${a.time}` : 'Ébresztő';
+  $('#alarmBtn').classList.toggle('on', a.enabled);
+}
+function renderAlarmNext() {
+  const d = Alarm.nextAlarm(state.alarm);
+  $('#alNext').textContent = d ? 'Következő ébresztés: ' + d.toLocaleString('hu-HU', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+}
+function pushAlarm() {
+  save(false); window.radio.setAlarm(state.alarm);
+  renderAlarmBtn(); renderAlarmNext();
+}
+function fillAlarmStations() {
+  const favIds = new Set(state.favorites.map((f) => f.id));
+  const opt = (s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`;
+  let html = '<option value="">Válassz csatornát…</option>';
+  if (state.favorites.length) html += `<optgroup label="Kedvencek">${state.favorites.map(opt).join('')}</optgroup>`;
+  html += `<optgroup label="Összes adó">${state.stations.filter((s) => !favIds.has(s.id)).map(opt).join('')}</optgroup>`;
+  const sel = $('#alStation'); sel.innerHTML = html; sel.value = state.alarm.stationId || '';
+}
+async function openAlarm() {
+  const a = state.alarm;
+  $('#alEnabled').checked = a.enabled; $('#alTime').value = a.time;
+  document.querySelectorAll('#alDays button').forEach((b) => b.classList.toggle('on', a.days.includes(+b.dataset.d)));
+  fillAlarmStations();
+  $('#alAuto').checked = await window.radio.getAutostart();
+  renderAlarmNext();
+  $('#alarmDlg').showModal();
+}
+function readAlarm() {
+  const id = $('#alStation').value || null;
+  const st = id ? (state.favorites.find((f) => f.id === id) || state.stations.find((x) => x.id === id) || (state.alarm.station && state.alarm.station.id === id ? state.alarm.station : null)) : null;
+  state.alarm = {
+    enabled: $('#alEnabled').checked && !!st,
+    time: $('#alTime').value || '07:00',
+    days: [...document.querySelectorAll('#alDays button.on')].map((b) => +b.dataset.d),
+    stationId: st ? st.id : null, station: st
+  };
+  if ($('#alEnabled').checked && !st) { $('#alEnabled').checked = false; $('#alNext').textContent = 'Az ébresztéshez előbb válassz csatornát.'; return; }
+  pushAlarm();
+}
+$('#alarmBtn').addEventListener('click', openAlarm);
+['#alEnabled', '#alTime', '#alStation'].forEach((q) => $(q).addEventListener('change', readAlarm));
+document.querySelectorAll('#alDays button').forEach((b) => b.addEventListener('click', () => { b.classList.toggle('on'); readAlarm(); }));
+$('#alAuto').addEventListener('change', async (e) => {
+  const want = e.target.checked, got = await window.radio.setAutostart(want);
+  e.target.checked = got;
+  if (want && !got) $('#alNext').textContent = 'Az automatikus indítás csak a telepített AppImage-ből állítható be.';
+});
+window.radio.onAlarm(({ once, skipped }) => {
+  if (once) { state.alarm.enabled = false; pushAlarm(); }
+  const s = state.alarm.station;
+  if (skipped || !s) return;
+  play(s, state.favorites.some((f) => f.id === s.id) ? state.favorites : [s]);
+  const target = state.volume; let t = 0;
+  audio.volume = 0.02;                                         // egy perc alatt fokozatosan erősödik
+  clearInterval(rampInt);
+  rampInt = setInterval(() => { audio.volume = Math.min(target, target * ++t / 60); if (t >= 60) clearInterval(rampInt); }, 1000);
+});
 
 // ---------- események ----------
 $('#list').addEventListener('click', (e) => {
@@ -159,16 +270,17 @@ $('#genres').addEventListener('click', (e) => {
   state.genre = state.genre === b.dataset.genre ? null : b.dataset.genre;
   renderGenres(); renderList();
 });
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
-  state.tab = b.dataset.tab;
-  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+function setTab(t) {
+  state.tab = t;
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
   renderList();
-}));
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 $('#q').addEventListener('input', (e) => { state.q = e.target.value; renderList(); });
 $('#toggle').addEventListener('click', toggle);
 $('#prev').addEventListener('click', () => step(-1));
 $('#next').addEventListener('click', () => step(1));
-$('#vol').addEventListener('input', (e) => { state.volume = audio.volume = +e.target.value; save(false); });
+$('#vol').addEventListener('input', (e) => { clearInterval(rampInt); clearInterval(fadeInt); state.volume = audio.volume = +e.target.value; save(false); });
 $('#refresh').addEventListener('click', () => loadStations(true));
 async function openAbout() {
   const info = await window.radio.appInfo();
@@ -177,7 +289,7 @@ async function openAbout() {
   const d = $('#about'); if (!d.open) d.showModal();
 }
 $('#aboutBtn').addEventListener('click', openAbout);
-$('#about').addEventListener('click', (e) => { if (e.target.id === 'about') e.target.close(); });   // kattintás a háttérre bezárja
+document.querySelectorAll('dialog.dlg').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));   // háttérkattintás bezár
 $('#export').addEventListener('click', async () => { if (await window.radio.exportSettings(snapshot())) say('Beállítások elmentve.'); });
 $('#import').addEventListener('click', async () => {
   const d = await window.radio.importSettings();
@@ -217,10 +329,13 @@ async function loadStations(force) {
   state.volume = typeof st.volume === 'number' ? st.volume : 0.8;
   state.resumeOnStart = !!st.resumeOnStart;
   state.updatedAt = st.updatedAt || 0;
+  if (st.alarm) state.alarm = Object.assign(state.alarm, st.alarm);
+  window.radio.setAlarm(state.alarm); renderAlarmBtn();
   audio.volume = state.volume; $('#vol').value = state.volume;
 
   state.stations = await window.radio.cachedStations();     // azonnal a gyorsítótár…
-  renderGenres(); renderList();
+  renderGenres();
+  setTab(state.favorites.length ? 'fav' : 'all');            // alapnézet: a kedvencek (ha van)
   await loadStations(false);                                 // …közben frissítés
   if (state.resumeOnStart && state.lastStationId) {
     const s = state.stations.find((x) => x.id === state.lastStationId);

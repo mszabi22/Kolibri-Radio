@@ -22,6 +22,10 @@ object Store {
     private val _resume = MutableStateFlow(false)
     val resumeOnStart: StateFlow<Boolean> = _resume.asStateFlow()
 
+    /** Az ébresztő csak helyi (nem része a fájlos mentésnek). */
+    private val _alarm = MutableStateFlow(Alarm())
+    val alarm: StateFlow<Alarm> = _alarm.asStateFlow()
+
     var lastStationId: String? = null
         private set
     var updatedAt: Long = 0
@@ -33,6 +37,7 @@ object Store {
         _favorites.value = runCatching { Station.listFromJson(JSONArray(prefs.getString("favorites", "[]"))) }.getOrDefault(emptyList())
         _theme.value = prefs.getInt("theme", 0)
         _resume.value = prefs.getBoolean("resume", false)
+        _alarm.value = runCatching { Alarm.fromJson(JSONObject(prefs.getString("alarm", "{}")!!)) }.getOrDefault(Alarm())
         lastStationId = prefs.getString("last", null)
         updatedAt = prefs.getLong("updatedAt", 0)
     }
@@ -43,6 +48,11 @@ object Store {
     fun toggleFavorite(s: Station) {
         _favorites.value = if (isFavorite(s.id)) _favorites.value.filterNot { it.id == s.id } else _favorites.value + s
         changed()
+    }
+
+    fun setAlarm(a: Alarm) {
+        _alarm.value = a
+        prefs.edit().putString("alarm", a.toJson().toString()).apply()
     }
 
     fun setTheme(v: Int) { _theme.value = v; changed() }
