@@ -11,6 +11,7 @@
   <div class="app">
     <aside class="side">
       <h1 class="brand"><img src="../icon.png" alt="" width="34" height="34">android.Radio</h1>
+      <div id="weather" class="weather" hidden></div>
       <nav class="tabs" role="tablist">
         <button role="tab" data-tab="fav">Kedvencek <span id="favCount"></span></button>
         <button role="tab" data-tab="all">Összes adó</button>
@@ -22,6 +23,7 @@
         <button id="export" class="ghost">Beállítások mentése fájlba</button>
         <button id="import" class="ghost">Beállítások betöltése</button>
         <button id="refresh" class="ghost">Adólista frissítése</button>
+        <button id="settingsBtn" class="ghost">Beállítások</button>
         <button id="aboutBtn" class="ghost">Névjegy</button>
         <p id="status" class="status" role="status"></p>
       </div>
@@ -85,6 +87,19 @@
       <button class="about-close" value="close">Bezárás</button>
     </form>
   </dialog>
+  <dialog id="settingsDlg" class="dlg" aria-labelledby="settingsTitle">
+    <form method="dialog">
+      <h2 id="settingsTitle">Beállítások</h2>
+      <label class="check"><input type="checkbox" id="stResume"> Induláskor az utolsó adó folytatása</label>
+      <h3>Időjárás</h3>
+      <label class="check"><input type="checkbox" id="stWeather"> Helyi időjárás megjelenítése</label>
+      <div class="field"><label for="stCity">Város</label><input type="text" id="stCity" placeholder="üresen: automatikus" autocomplete="off"></div>
+      <p id="wxStatus" class="next"></p>
+      <p class="about-note">Üresen hagyva a hely a nyilvános IP-címből becsült (város szintű), ehhez az IP-címed a helymeghatározó szolgáltatáshoz (ipwho.is) is eljut. Ha ezt nem szeretnéd, adj meg egy várost, vagy kapcsold ki az időjárást. Az időjárás forrása az Open-Meteo.</p>
+      <button class="about-close" value="close">Kész</button>
+    </form>
+  </dialog>
+
   <dialog id="sleepDlg" class="dlg" aria-labelledby="sleepTitle">
     <form method="dialog">
       <h2 id="sleepTitle">Elalvás-időzítő</h2>
@@ -125,6 +140,7 @@
 
   <script src="../genres.js"></script>
   <script src="../alarm.js"></script>
+  <script src="../weather.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

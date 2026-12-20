@@ -1,8 +1,6 @@
 package hu.sleepy.radio
 
 import android.Manifest
-import android.app.UiModeManager
-import android.content.res.Configuration
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -23,10 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
-    private fun isTv(): Boolean =
-        getSystemService(UiModeManager::class.java)?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -34,17 +28,27 @@ class MainActivity : ComponentActivity() {
             val vm: RadioViewModel = viewModel()
             val theme by Store.theme.collectAsStateWithLifecycle()
 
-            val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+            val weatherOn by Store.weatherEnabled.collectAsStateWithLifecycle()
+            val city by Store.weatherCity.collectAsStateWithLifecycle()
+            val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                vm.onLocationPermission(WeatherRepo.hasLocationPermission(this@MainActivity))
+            }
 
-            LaunchedEffect(Unit) {
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            // Értesítés (Android 13+) és durva helyzet (időjárás, ha nincs megadva város) – egyetlen kéréssel
+            LaunchedEffect(weatherOn, city) {
+                val need = buildList {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) add(Manifest.permission.POST_NOTIFICATIONS)
+                    if (weatherOn && city.isBlank() && !WeatherRepo.hasLocationPermission(this@MainActivity))
+                        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                }
+                if (need.isNotEmpty()) permissions.launch(need.toTypedArray())
             }
 
             // Android TV: dupla Vissza = a zene leáll és az app kilép (a Kezdőlap gomb a háttérben hagyja a lejátszást)
             var lastBack by remember { mutableLongStateOf(0L) }
-            BackHandler(enabled = isTv()) {
+            BackHandler(enabled = isTelevision()) {
                 val now = SystemClock.elapsedRealtime()
                 when {
                     vm.playingId.value == null -> finishAndRemoveTask()          // nincs mit leállítani: azonnal kilép

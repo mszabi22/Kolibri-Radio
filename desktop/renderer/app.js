@@ -8,6 +8,7 @@ const state = {
   queue: [], current: null, playing: false, buffering: false, title: '',
   lastStationId: null, volume: 0.8, resumeOnStart: false, updatedAt: 0, port: 0,
   sleepEnds: 0,
+  weather: { enabled: true, city: '' },
   alarm: { enabled: false, time: '07:00', days: [], stationId: null, station: null }
 };
 
@@ -23,7 +24,8 @@ function snapshot() {
   return {
     app: 'android.Radio', version: 1, updatedAt: state.updatedAt,
     favorites: state.favorites, lastStationId: state.lastStationId,
-    resumeOnStart: state.resumeOnStart, volume: state.volume
+    resumeOnStart: state.resumeOnStart, volume: state.volume,
+    weatherEnabled: state.weather.enabled, weatherCity: state.weather.city
   };
 }
 function save(touch = true) {
@@ -147,6 +149,35 @@ audio.addEventListener('error', () => {
 });
 window.radio.onCommand((c) => { if (c.startsWith('sleep:')) { c === 'sleep:off' ? cancelSleep() : startSleep(+c.slice(6)); } else if (c === 'about') openAbout(); else if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
 window.radio.onTitle((t) => { state.title = t; renderPlayer(); });
+
+// ---------- időjárás ----------
+let weatherTimer = null;
+function showWeather(r) {
+  const box = $('#weather');
+  if (!r || r.error) { box.hidden = true; $('#wxStatus').textContent = r ? r.error : ''; return; }
+  const text = [r.place, Weather.describe(r.code)].filter(Boolean).join(' · ');
+  box.hidden = false;
+  box.innerHTML = `<b>${r.temp} °C</b><span>${esc(text)}</span>`;
+  $('#wxStatus').textContent = `Most: ${text ? text + ', ' : ''}${r.temp} °C`;
+}
+async function refreshWeather() {
+  if (!state.weather.enabled) { showWeather(null); return; }
+  showWeather(await window.radio.getWeather(state.weather.city));
+}
+function scheduleWeather() {
+  clearInterval(weatherTimer);
+  refreshWeather();
+  if (state.weather.enabled) weatherTimer = setInterval(refreshWeather, 30 * 60000);
+}
+$('#settingsBtn').addEventListener('click', () => {
+  $('#stResume').checked = state.resumeOnStart;
+  $('#stWeather').checked = state.weather.enabled;
+  $('#stCity').value = state.weather.city;
+  $('#settingsDlg').showModal();
+});
+$('#stResume').addEventListener('change', (e) => { state.resumeOnStart = e.target.checked; save(); });
+$('#stWeather').addEventListener('change', (e) => { state.weather.enabled = e.target.checked; save(); scheduleWeather(); });
+$('#stCity').addEventListener('change', (e) => { state.weather.city = e.target.value.trim(); save(); scheduleWeather(); });
 
 // ---------- elalvás-időzítő ----------
 let sleepInt = null, fadeInt = null, rampInt = null;
@@ -297,6 +328,9 @@ $('#import').addEventListener('click', async () => {
   if (d.error) return say(d.error);
   state.favorites = Array.isArray(d.favorites) ? d.favorites : [];
   state.resumeOnStart = !!d.resumeOnStart;
+  if (typeof d.weatherEnabled === 'boolean') state.weather.enabled = d.weatherEnabled;
+  if (typeof d.weatherCity === 'string') state.weather.city = d.weatherCity;
+  scheduleWeather();
   state.lastStationId = d.lastStationId || null;
   save(); renderList(); say(`Betöltve: ${state.favorites.length} kedvenc.`);
 });
@@ -328,6 +362,7 @@ async function loadStations(force) {
   state.lastStationId = st.lastStationId || null;
   state.volume = typeof st.volume === 'number' ? st.volume : 0.8;
   state.resumeOnStart = !!st.resumeOnStart;
+  state.weather = { enabled: st.weatherEnabled !== false, city: st.weatherCity || '' };
   state.updatedAt = st.updatedAt || 0;
   if (st.alarm) state.alarm = Object.assign(state.alarm, st.alarm);
   window.radio.setAlarm(state.alarm); renderAlarmBtn();
@@ -336,6 +371,7 @@ async function loadStations(force) {
   state.stations = await window.radio.cachedStations();     // azonnal a gyorsítótár…
   renderGenres();
   setTab(state.favorites.length ? 'fav' : 'all');            // alapnézet: a kedvencek (ha van)
+  scheduleWeather();
   await loadStations(false);                                 // …közben frissítés
   if (state.resumeOnStart && state.lastStationId) {
     const s = state.stations.find((x) => x.id === state.lastStationId);

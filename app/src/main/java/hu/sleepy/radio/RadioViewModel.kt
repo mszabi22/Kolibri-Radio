@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +47,11 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    // ---- időjárás ----
+    val weather: StateFlow<WeatherState> = WeatherRepo.state
+    private val locationGranted = MutableStateFlow(WeatherRepo.hasLocationPermission(ctx))
+    fun onLocationPermission(granted: Boolean) { locationGranted.value = granted }
+
     // ---- lejátszás állapota ----
     val playingId = MutableStateFlow<String?>(null)
     val isPlaying = MutableStateFlow(false)
@@ -62,6 +69,15 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Az időjárás frissítése: beállítás- vagy engedélyváltozáskor azonnal, egyébként félóránként
+        viewModelScope.launch {
+            combine(Store.weatherEnabled, Store.weatherCity, locationGranted) { e, c, g -> Triple(e, c, g) }.collectLatest {
+                while (true) {
+                    WeatherRepo.refresh(ctx)
+                    delay(30 * 60_000L)
+                }
+            }
+        }
         connect()
         load(force = false)
     }

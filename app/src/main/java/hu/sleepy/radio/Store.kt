@@ -22,6 +22,12 @@ object Store {
     private val _resume = MutableStateFlow(false)
     val resumeOnStart: StateFlow<Boolean> = _resume.asStateFlow()
 
+    private val _weatherEnabled = MutableStateFlow(true)
+    val weatherEnabled: StateFlow<Boolean> = _weatherEnabled.asStateFlow()
+
+    private val _weatherCity = MutableStateFlow("")
+    val weatherCity: StateFlow<String> = _weatherCity.asStateFlow()
+
     /** Az ébresztő csak helyi (nem része a fájlos mentésnek). */
     private val _alarm = MutableStateFlow(Alarm())
     val alarm: StateFlow<Alarm> = _alarm.asStateFlow()
@@ -37,6 +43,8 @@ object Store {
         _favorites.value = runCatching { Station.listFromJson(JSONArray(prefs.getString("favorites", "[]"))) }.getOrDefault(emptyList())
         _theme.value = prefs.getInt("theme", 0)
         _resume.value = prefs.getBoolean("resume", false)
+        _weatherEnabled.value = prefs.getBoolean("weather", true)
+        _weatherCity.value = prefs.getString("weatherCity", "") ?: ""
         _alarm.value = runCatching { Alarm.fromJson(JSONObject(prefs.getString("alarm", "{}")!!)) }.getOrDefault(Alarm())
         lastStationId = prefs.getString("last", null)
         updatedAt = prefs.getLong("updatedAt", 0)
@@ -57,6 +65,8 @@ object Store {
 
     fun setTheme(v: Int) { _theme.value = v; changed() }
     fun setResume(v: Boolean) { _resume.value = v; changed() }
+    fun setWeatherEnabled(v: Boolean) { _weatherEnabled.value = v; changed() }
+    fun setWeatherCity(v: String) { _weatherCity.value = v; changed() }
 
     /** Az utolsó adó megjegyzése. */
     fun setLastStation(id: String) {
@@ -74,6 +84,8 @@ object Store {
             .putString("favorites", Station.listToJson(_favorites.value).toString())
             .putInt("theme", _theme.value)
             .putBoolean("resume", _resume.value)
+            .putBoolean("weather", _weatherEnabled.value)
+            .putString("weatherCity", _weatherCity.value)
             .putString("last", lastStationId)
             .putLong("updatedAt", updatedAt)
             .apply()
@@ -88,6 +100,8 @@ object Store {
         .put("lastStationId", lastStationId ?: JSONObject.NULL)
         .put("theme", _theme.value)
         .put("resumeOnStart", _resume.value)
+        .put("weatherEnabled", _weatherEnabled.value)
+        .put("weatherCity", _weatherCity.value)
         .toString()
 
     /** Fájlból átvett állapot (felülír). */
@@ -95,6 +109,8 @@ object Store {
         _favorites.value = Station.listFromJson(o.optJSONArray("favorites") ?: JSONArray())
         _theme.value = o.optInt("theme", _theme.value)            // az asztali fájlban nincs téma: a helyi marad
         _resume.value = o.optBoolean("resumeOnStart", _resume.value)
+        _weatherEnabled.value = o.optBoolean("weatherEnabled", _weatherEnabled.value)
+        _weatherCity.value = o.optString("weatherCity", _weatherCity.value)
         lastStationId = o.optString("lastStationId").takeIf { it.isNotBlank() && it != "null" }
         updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
         persist()

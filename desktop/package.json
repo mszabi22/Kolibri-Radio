@@ -1,7 +1,7 @@
 {
   "name": "android-radio",
   "productName": "android.Radio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Magyar online rádiók asztali lejátszója",
   "main": "main.js",
   "author": "mszabi22",
@@ -9,7 +9,7 @@
   "homepage": "https://github.com/mszabi22/android.Radio",
   "scripts": {
     "start": "electron .",
-    "test": "node test/icy-proxy.test.js",
+    "test": "node test/icy-proxy.test.js && node test/weather.test.js",
     "dist": "electron-builder --linux AppImage"
   },
   "dependencies": {
@@ -31,6 +31,7 @@
       "preload.js",
       "genres.js",
       "alarm.js",
+      "weather.js",
       "icy-proxy.js",
       "renderer/**",
       "icon.png"

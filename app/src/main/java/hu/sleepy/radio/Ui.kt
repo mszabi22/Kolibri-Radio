@@ -16,7 +16,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,7 +35,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Thunderstorm
+import androidx.compose.material.icons.filled.Umbrella
+import androidx.compose.material.icons.filled.WbCloudy
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
@@ -82,6 +93,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -116,17 +129,24 @@ fun RadioScreen(vm: RadioViewModel) {
     val alarm by Store.alarm.collectAsStateWithLifecycle()
     val favIds = remember(favorites) { favorites.map { it.id }.toSet() }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val tv = LocalContext.current.isTelevision()
+    val weather by vm.weather.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            val buttons: @Composable () -> Unit = {
+                IconButton(onClick = { showAlarm = true }) {
+                    Icon(Icons.Filled.Alarm, "Ébresztő",
+                        tint = if (alarm.enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                }
+                IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, "Beállítások") }
+            }
+            if (tv) TvTopBar(weather, buttons)
+            else TopAppBar(
                 title = { Text("android.Radio", fontWeight = FontWeight.SemiBold) },
                 actions = {
-                    IconButton(onClick = { showAlarm = true }) {
-                        Icon(Icons.Filled.Alarm, "Ébresztő",
-                            tint = if (alarm.enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current)
-                    }
-                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, "Beállítások") }
+                    WeatherChip(weather, compact = true)
+                    buttons()
                 },
             )
         },
@@ -180,7 +200,8 @@ fun RadioScreen(vm: RadioViewModel) {
                     items(visible, key = { it.id }) { s ->
                         StationRow(
                             s = s, selected = s.id == playingId, favorite = s.id in favIds,
-                            onPlay = { vm.play(s, visible) }, onFav = { Store.toggleFavorite(s) },
+                            // TV-n a már kiválasztott adóra OK = szünet / folytatás (nem indul újra elölről)
+                            onPlay = { if (tv && s.id == playingId) vm.toggle() else vm.play(s, visible) }, onFav = { Store.toggleFavorite(s) },
                         )
                     }
                 }
@@ -282,6 +303,9 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
     val theme by Store.theme.collectAsStateWithLifecycle()
     val resume by Store.resumeOnStart.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val weatherOn by Store.weatherEnabled.collectAsStateWithLifecycle()
+    val weatherCity by Store.weatherCity.collectAsStateWithLifecycle()
+    val weatherState by vm.weather.collectAsStateWithLifecycle()
     var showAbout by remember { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.exportTo(uri)
@@ -310,6 +334,35 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Indításkor folytassa az utolsó adót", Modifier.weight(1f))
                 Switch(checked = resume, onCheckedChange = { Store.setResume(it) })
+            }
+
+            HorizontalDivider()
+            Text("Időjárás", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Helyi időjárás megjelenítése", Modifier.weight(1f))
+                Switch(checked = weatherOn, onCheckedChange = { Store.setWeatherEnabled(it) })
+            }
+            if (weatherOn) {
+                var cityText by remember(weatherCity) { mutableStateOf(weatherCity) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = cityText, onValueChange = { cityText = it }, singleLine = true,
+                        label = { Text("Város (üresen: a készülék helye)") },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { Store.setWeatherCity(cityText.trim()) }),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(onClick = { Store.setWeatherCity(cityText.trim()) }) { Text("OK") }
+                }
+                Text(
+                    when (val w = weatherState) {
+                        is WeatherState.Ok -> "Most: " + listOfNotNull(w.weather.place, "${w.weather.temp} °C", WeatherRepo.describe(w.weather.code).ifEmpty { null }).joinToString(", ")
+                        WeatherState.Loading -> "Betöltés…"
+                        is WeatherState.Unavailable -> w.reason
+                        WeatherState.Off -> ""
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             HorizontalDivider()
@@ -575,4 +628,72 @@ private fun StationPickerDialog(all: List<Station>, favorites: List<Station>, on
             }
         },
     )
+}
+
+// ------------------------------------------------------------------ óra (TV) és időjárás
+
+private val HU = Locale("hu")
+private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm", HU)
+private val DATE_FMT = DateTimeFormatter.ofPattern("yyyy. MMMM d., EEEE", HU)
+
+/** Android TV felső sora: balra a név, középen a dátum és az idő, jobbra az időjárás és a gombok. */
+@Composable
+private fun TvTopBar(weather: WeatherState, buttons: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 32.dp, vertical = 12.dp)) {
+        Text(
+            "android.Radio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.CenterStart),
+        )
+        Clock(Modifier.align(Alignment.Center))
+        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+            WeatherChip(weather, compact = false)
+            buttons()
+        }
+    }
+}
+
+@Composable
+private fun Clock(modifier: Modifier = Modifier) {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { value = System.currentTimeMillis(); delay(1000) }
+    }
+    val t = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(TIME_FMT.format(t), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(DATE_FMT.format(t), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun weatherIcon(code: Int): ImageVector = when (code) {
+    0, 1 -> Icons.Filled.WbSunny
+    2 -> Icons.Filled.WbCloudy
+    in 51..67, in 80..82 -> Icons.Filled.Umbrella
+    in 71..77, 85, 86 -> Icons.Filled.AcUnit
+    in 95..99 -> Icons.Filled.Thunderstorm
+    else -> Icons.Filled.Cloud
+}
+
+@Composable
+private fun WeatherChip(state: WeatherState, compact: Boolean) {
+    val w = (state as? WeatherState.Ok)?.weather ?: return
+    val desc = WeatherRepo.describe(w.code)
+    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            weatherIcon(w.code), listOfNotNull(w.place, desc.ifEmpty { null }).joinToString(", "),
+            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(if (compact) 20.dp else 30.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        if (compact) {
+            Text("${w.temp}°", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        } else {
+            Column {
+                Text("${w.temp} °C", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    listOfNotNull(w.place, desc.ifEmpty { null }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }

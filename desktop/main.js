@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const Genres = require('./genres');
 const Alarm = require('./alarm');
+const Weather = require('./weather');
 const { createProxy } = require('./icy-proxy');
 
 // Médiabillentyűk és MPRIS (a környezet médiavezérlői) Linuxon
@@ -59,6 +60,8 @@ function readJson(file, fallback) {
 ipcMain.handle('stations:cached', () => readJson(userFile('stations.json'), []));
 ipcMain.handle('stations:fetch', () => fetchStations());
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
+const weatherService = Weather.createService({ fetch: (u, o) => net.fetch(u, o) });
+ipcMain.handle('weather:get', (_e, city) => weatherService.get(city));
 ipcMain.handle('proxy:port', () => proxyPort);
 ipcMain.handle('store:load', () => readJson(userFile('settings.json'), {}));
 ipcMain.handle('store:save', (_e, data) => { fs.writeFileSync(userFile('settings.json'), JSON.stringify(data)); return true; });
@@ -177,7 +180,7 @@ async function integrate() {
     const stamp = path.join(appDir, '.version');
     const desktopFile = path.join(dataDir, 'applications', 'android-radio.desktop');
     const iconFile = path.join(dataDir, 'icons', 'hicolor', '512x512', 'apps', 'android-radio.png');
-    const ver = app.getVersion();
+    const ver = `${app.getVersion()}:${fs.statSync(src).size}`;
     const same = (f, text) => { try { return fs.readFileSync(f, 'utf8').includes(text); } catch (_) { return false; } };
     if (fs.existsSync(target) && fs.existsSync(iconFile) && same(stamp, ver) && same(desktopFile, `"${target}"`)) return;
 

@@ -37,6 +37,8 @@
 | Keresés névre és műfajra, szűrés zenei műfaj szerint | ✅ | ✅ |
 | Beállítások **fájlba mentése / betöltése** (a két verzió között átvihető) | ✅ | ✅ |
 | Tálcaikon (lejátszás, léptetés, kilépés), bezárás a tálcára | – | ✅ |
+| Dátum és idő a felső sor közepén | ✅ (TV-n) | – |
+| **Helyi időjárás** (kikapcsolható a beállításokban) | ✅ | ✅ |
 | Android TV / TV box (távirányító, tévés kezdőképernyő) | ✅ | – |
 | Névjegy panel (verzió, készítő, forráskód, licenc) | ✅ | ✅ |
 | Automatikus telepítés a rendszerbe (alkalmazásmenü, ikon) | – | ✅ |
@@ -63,7 +65,7 @@ Kész csomagokat a [**Releases**](https://github.com/mszabi22/android.Radio/rele
 
 Android 8.0 (API 26) vagy újabb szükséges.
 
-**Android TV / TV box (pl. Xiaomi Mi Box):** az app a tévés kezdőképernyőn is megjelenik (rádiós bannerrel), és távirányítóval vezérelhető. A **Vissza** gomb kétszeri megnyomása leállítja a zenét és kilép az appból (az első megnyomás csak figyelmeztet; ha éppen nem szól semmi, azonnal kilép). A **Kezdőlap** gomb a háttérben hagyja a lejátszást. Ha korábbi verziót már telepítettél, az új APK-t simán felülre telepítheted, a beállításaid megmaradnak.
+**Android TV / TV box (pl. Xiaomi Mi Box):** az app a tévés kezdőképernyőn is megjelenik (rádiós bannerrel), és távirányítóval vezérelhető. A **Vissza** gomb kétszeri megnyomása leállítja a zenét és kilép az appból (az első megnyomás csak figyelmeztet; ha éppen nem szól semmi, azonnal kilép). A **Kezdőlap** gomb a háttérben hagyja a lejátszást. Ha a listában a már kiválasztott adón állsz, az **OK** gomb szünetelteti, a következő **OK** folytatja (nem indítja újra elölről). Ha korábbi verziót már telepítettél, az új APK-t simán felülre telepítheted, a beállításaid megmaradnak.
 
 ### Linux (AppImage)
 
@@ -92,6 +94,15 @@ Ha a rendszered nem tud AppImage-et futtatni, telepítsd a FUSE 2 csomagot (`sud
 ```
 
 A beállításaid a `~/.config/android.Radio/` mappában vannak.
+
+---
+
+## Időjárás és óra
+
+* **Helyi időjárás:** a hőmérséklet és az időjárás-jelleg a felső sorban (Androidon), illetve az oldalsáv tetején (Linuxon) látszik, félóránként frissül. A **Beállításokban** kikapcsolható, és megadható egy város is.
+* **Hely:** Androidon, ha nincs megadva város, a készülék durva helyét használja (az első indításkor rákérdez az engedélyre). Android TV-n és TV-boxokon sokszor nincs helyszolgáltatás, ilyenkor add meg a várost a Beállításokban. Linuxon, ha nincs megadva város, a hely a nyilvános IP-címből becsült (város szintű).
+* **Forrás:** az [Open-Meteo](https://open-meteo.com/) (kulcs és regisztráció nélkül). A koordináták két tizedesre kerekítve (kb. 1 km) mennek ki.
+* **Dátum és idő (Android TV):** a felső sor közepén, magyarul (pl. *2026. december 20., vasárnap*), 24 órás időformátumban. A TV-s felület bal oldalán az app neve, jobb oldalán az időjárás és a gombok vannak.
 
 ---
 
@@ -137,7 +148,9 @@ A fájl bármelyik irányba betölthető (például e-mailben, felhős tárhelye
   ],
   "lastStationId": "…",
   "theme": 0,
-  "resumeOnStart": false
+  "resumeOnStart": false,
+  "weatherEnabled": true,
+  "weatherCity": ""
 }
 ```
 
@@ -201,11 +214,14 @@ android.Radio/
 │       ├── StationRepository.kt  adólista (Radio Browser) + gyorsítótár
 │       ├── Store.kt              kedvencek és beállítások
 │       ├── SleepTimer.kt         elalvás-időzítő
+│       ├── Weather.kt            helyi időjárás (Open-Meteo, készülék helye / város)
+│       ├── Tv.kt                 Android TV felismerése
 │       ├── Alarm.kt              ébresztő (AlarmManager) + újraindítás utáni visszaállítás
 │       ├── RadioViewModel.kt     felület állapota, a lejátszó vezérlése
 │       └── Ui.kt, Theme.kt       Compose felület
 ├── desktop/                      Linux-verzió (Electron → AppImage)
 │   ├── main.js, preload.js       főfolyamat, adólista, fájlkezelés
+│   ├── weather.js                időjárás-szolgáltatás (főfolyamat) és leírások (felület)
 │   ├── alarm.js                  az ébresztő időpont-számítása (főfolyamat és felület)
 │   ├── icy-proxy.js              helyi proxy: kiolvassa az aktuális számot az adásból
 │   ├── scripts/after-pack.js     indító-burkoló (sandbox-kapcsolók az AppImage-hez)
@@ -223,7 +239,7 @@ A legtöbb internetes rádió a hangfolyamba ágyazva küldi az éppen szóló s
 ## Adatvédelem
 
 * Nincs analitika, reklám vagy követés, és nincs Google-fiók- vagy felhőkapcsolat sem.
-* Az app csak ide csatlakozik: a Radio Browser adólistához és az általad választott adás szerveréhez.
+* Az app csak ide csatlakozik: a Radio Browser adólistához, az általad választott adás szerveréhez és (ha be van kapcsolva az időjárás) az Open-Meteo-hoz. Linuxon, ha nincs megadva város, a hely becsléséhez az `ipwho.is` is, ekkor az IP-címed eljut hozzá. Az időjárás a Beállításokban kikapcsolható.
 * A beállításaid csak a készüléken vannak (az Android automatikus biztonsági mentése ki van kapcsolva). Átvitelhez a fájlos mentést használd.
 
 ## Ismert korlátok
