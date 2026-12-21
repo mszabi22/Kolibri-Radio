@@ -28,6 +28,13 @@ object Store {
     private val _weatherCity = MutableStateFlow("")
     val weatherCity: StateFlow<String> = _weatherCity.asStateFlow()
 
+    /** Google Drive szinkron: be van-e kapcsolva, és melyik fiókkal (helyi, nem része a mentésnek). */
+    private val _syncEnabled = MutableStateFlow(false)
+    val syncEnabled: StateFlow<Boolean> = _syncEnabled.asStateFlow()
+
+    private val _syncEmail = MutableStateFlow<String?>(null)
+    val syncEmail: StateFlow<String?> = _syncEmail.asStateFlow()
+
     /** Az ébresztő csak helyi (nem része a fájlos mentésnek). */
     private val _alarm = MutableStateFlow(Alarm())
     val alarm: StateFlow<Alarm> = _alarm.asStateFlow()
@@ -45,6 +52,8 @@ object Store {
         _resume.value = prefs.getBoolean("resume", false)
         _weatherEnabled.value = prefs.getBoolean("weather", true)
         _weatherCity.value = prefs.getString("weatherCity", "") ?: ""
+        _syncEnabled.value = prefs.getBoolean("syncEnabled", false)
+        _syncEmail.value = prefs.getString("syncEmail", null)
         _alarm.value = runCatching { Alarm.fromJson(JSONObject(prefs.getString("alarm", "{}")!!)) }.getOrDefault(Alarm())
         lastStationId = prefs.getString("last", null)
         updatedAt = prefs.getLong("updatedAt", 0)
@@ -67,6 +76,16 @@ object Store {
     fun setResume(v: Boolean) { _resume.value = v; changed() }
     fun setWeatherEnabled(v: Boolean) { _weatherEnabled.value = v; changed() }
     fun setWeatherCity(v: String) { _weatherCity.value = v; changed() }
+
+    /** Drive szinkron be/ki kapcsolása (helyi állapot, nem módosítja az updatedAt-ot). */
+    fun setSync(enabled: Boolean, email: String?) {
+        _syncEnabled.value = enabled
+        _syncEmail.value = if (enabled) email else null
+        prefs.edit()
+            .putBoolean("syncEnabled", enabled)
+            .putString("syncEmail", _syncEmail.value)
+            .apply()
+    }
 
     /** Az utolsó adó megjegyzése. */
     fun setLastStation(id: String) {
@@ -104,6 +123,9 @@ object Store {
         .put("weatherCity", _weatherCity.value)
         .toString()
 
+    /** A Google Drive-ra feltöltött JSON (ugyanaz a formátum, mint a fájlos mentésé). */
+    fun toSyncJson(): String = toJson()
+
     /** Fájlból átvett állapot (felülír). */
     fun applyRemote(o: JSONObject) {
         _favorites.value = Station.listFromJson(o.optJSONArray("favorites") ?: JSONArray())
@@ -114,6 +136,25 @@ object Store {
         lastStationId = o.optString("lastStationId").takeIf { it.isNotBlank() && it != "null" }
         updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
         persist()
+    }
+
+    /**
+     * Egyesítés: a kedvencek uniója (a helyiek maradnak elöl, a hiányzók a végére kerülnek),
+     * a többi beállítás a frissebb oldalról jön.
+     */
+    fun mergeRemote(o: JSONObject) {
+        val remoteFavs = Station.listFromJson(o.optJSONArray("favorites") ?: JSONArray())
+        val known = _favorites.value.map { it.id }.toSet()
+        _favorites.value = _favorites.value + remoteFavs.filter { it.id !in known }
+
+        if (o.optLong("updatedAt") > updatedAt) {
+            _theme.value = o.optInt("theme", _theme.value)
+            _resume.value = o.optBoolean("resumeOnStart", _resume.value)
+            _weatherEnabled.value = o.optBoolean("weatherEnabled", _weatherEnabled.value)
+            _weatherCity.value = o.optString("weatherCity", _weatherCity.value)
+            o.optString("lastStationId").takeIf { it.isNotBlank() && it != "null" }?.let { lastStationId = it }
+        }
+        changed()
     }
 
     /** Fájlból (pl. az asztali verzió exportjából) betöltött beállítások: felülírják a helyieket. */
