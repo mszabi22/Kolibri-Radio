@@ -96,6 +96,16 @@
       <div class="field"><label for="stCity">Város</label><input type="text" id="stCity" placeholder="üresen: automatikus" autocomplete="off"></div>
       <p id="wxStatus" class="next"></p>
       <p class="about-note">Üresen hagyva a hely a nyilvános IP-címből becsült (város szintű), ehhez az IP-címed a helymeghatározó szolgáltatáshoz (ipwho.is) is eljut. Ha ezt nem szeretnéd, adj meg egy várost, vagy kapcsold ki az időjárást. Az időjárás forrása az Open-Meteo.</p>
+      <h3>Alkalmazás frissítése</h3>
+      <p id="upVersion" class="hint0"></p>
+      <div class="up-row">
+        <button type="button" id="upCheck" class="chips-btn">Frissítések keresése</button>
+        <button type="button" id="upInstall" class="primary-btn" hidden>Letöltés és telepítés</button>
+      </div>
+      <progress id="upProgress" max="100" value="0" hidden></progress>
+      <p id="upStatus" class="next"></p>
+      <a id="upLink" href="#" target="_blank" rel="noopener" hidden>Kiadás megnyitása a böngészőben</a>
+      <pre id="upNotes" class="notes" hidden></pre>
       <button class="about-close" value="close">Kész</button>
     </form>
   </dialog>

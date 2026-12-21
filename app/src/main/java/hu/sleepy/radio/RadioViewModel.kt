@@ -157,6 +157,35 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     fun next() { controller?.seekToNextMediaItem() }
     fun previous() { controller?.seekToPreviousMediaItem() }
 
+    // ---- alkalmazás frissítése (GitHub) ----
+    val update = MutableStateFlow<UpdateState>(UpdateState.Idle)
+
+    fun checkUpdate() {
+        if (update.value is UpdateState.Checking || update.value is UpdateState.Downloading) return
+        viewModelScope.launch {
+            update.value = UpdateState.Checking
+            update.value = Updater.check(ctx)
+        }
+    }
+
+    fun installUpdate(info: ReleaseInfo) {
+        if (!Updater.canInstall(ctx)) {
+            Updater.openInstallPermissionSettings(ctx)
+            update.value = UpdateState.Error("Engedélyezd az ismeretlen forrásból való telepítést ennek az appnak, aztán nyomd meg újra a gombot.")
+            return
+        }
+        viewModelScope.launch {
+            update.value = UpdateState.Downloading(0)
+            update.value = try {
+                val apk = Updater.download(ctx, info) { update.value = UpdateState.Downloading(it) }
+                Updater.install(ctx, apk)
+                UpdateState.Installing
+            } catch (e: Exception) {
+                UpdateState.Error(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
     // ---- elalvás-időzítő, ébresztő ----
     fun startSleep(minutes: Int) = SleepTimer.start(minutes)
     fun cancelSleep() = SleepTimer.cancel()

@@ -40,6 +40,7 @@
 | Dátum és idő a felső sor közepén | ✅ (TV-n) | – |
 | **Helyi időjárás** (kikapcsolható a beállításokban) | ✅ | ✅ |
 | Android TV / TV box (távirányító, tévés kezdőképernyő) | ✅ | – |
+| **Alkalmazás frissítése** a GitHub legfrissebb kiadásából (a Beállításokban) | ✅ | ✅ |
 | Névjegy panel (verzió, készítő, forráskód, licenc) | ✅ | ✅ |
 | Automatikus telepítés a rendszerbe (alkalmazásmenü, ikon) | – | ✅ |
 | Világos és sötét téma | ✅ | sötét |
@@ -166,8 +167,10 @@ Nyisd meg a projektet **Android Studióban** (Ladybug vagy újabb, JDK 17), és 
 
 ```bash
 gradle wrapper --gradle-version 8.10.2   # egyszer, a wrapper létrehozásához
-./gradlew assembleRelease                # APK: app/build/outputs/apk/release/
+./gradlew assembleRelease                # APK: app/build/outputs/apk/release/app-release.apk
 ```
+
+A verziót a `VERSION` fájlból veszi (felülbírálható: `-PappVersion=1.2.3`).
 
 Aláíró kulcs nélkül a release build a debug kulccsal íródik alá, ez saját használatra elég. Saját kulccsal:
 
@@ -191,7 +194,39 @@ npm run dist        # dist/android.Radio-<verzió>-x86_64.AppImage
 
 ### GitHub Actions
 
-A `.github/workflows/build.yml` minden pushra megépíti az APK-t és az AppImage-et (letölthető *artifact*-ként), a `v*` címkére pedig **Release**-t is készít a két fájllal.
+A `.github/workflows/build.yml` két dolgot csinál:
+
+* **Push és pull request:** ellenőrző build, az APK és az AppImage letölthető *artifact*-ként.
+* **Új Release közzététele:** a Release címkéjéből (pl. `v1.2.0`) olvassa a verziószámot, megépíti az APK-t és az AppImage-et, és **a Release mellékleteként feltölti** őket a fájlnevekben a verzióval, valamint egy `SHA256SUMS.txt` ellenőrző összeg-fájllal:
+
+  ```
+  android.Radio-1.2.0.apk
+  android.Radio-1.2.0-x86_64.AppImage
+  SHA256SUMS.txt
+  ```
+
+#### Frissítés az appból
+
+A Beállításokban az **Alkalmazás frissítése** szakasz a GitHub legfrissebb (nem előzetes) kiadását keresi. Ha újabbat talál, mutatja a kiadási megjegyzést, a **Letöltés és telepítés** gomb pedig letölti a fájlt és ellenőrzi a kiadás `SHA256SUMS.txt` összegével (eltérésnél eldobja).
+
+* **Android:** a letöltött APK-t az Android rendszertelepítője telepíti, először az ismeretlen forrásból való telepítést kell engedélyezni az appnak. A frissítés csak akkor települ a régi fölé, ha **ugyanazzal a kulccsal van aláírva**, ezért a CI-ban add meg az aláíró kulcsot (lásd lent).
+* **Linux:** az AppImage lecseréli a rendszerbe telepített másolatot, és az app újraindul. Az automatikus frissítéshez az appnak AppImage-ből kell futnia.
+* A funkcióhoz a tárolónak **nyilvánosnak** kell lennie (a GitHub API-t hitelesítés nélkül hívja).
+
+#### Új kiadás készítése
+
+1. Állítsd be az új verziót: `bash scripts/set-version.sh 1.3.0`, és vezesd át a `CHANGELOG.md`-ben.
+2. Töltsd fel a változtatásokat a `main` ágra.
+3. GitHub → **Releases → Draft a new release** → új címke: `v` + a `VERSION` fájl tartalma (pl. `v1.3.0`) → **Publish release**.
+4. A *Build és kiadás* workflow pár perc alatt lefut, és a fájlok megjelennek a Release alján (az **Actions** fülön követhető). Ha a címke nem egyezik a `VERSION` fájllal, a workflow érthető hibával leáll.
+
+A verziószám egyetlen forrása a gyökérben lévő `VERSION` fájl: ebből lesz az APK `versionName`-je, az AppImage és az asztali app verziója, a Névjegy és a fájlnevek (az Android `versionCode` automatikusan számolódik: `1.2.3` → `10203`). Átállítása egy paranccsal:
+
+```bash
+bash scripts/set-version.sh 1.2.0     # VERSION + desktop/package.json
+```
+
+Az APK-t a Release-ben mindig ugyanazzal a kulccsal kell aláírni, különben az új verzió nem települ a régi fölé.
 
 Stabil APK-aláíráshoz (hogy a frissítések egymásra telepíthetők legyenek) add meg a repo *Secrets* közt:
 
@@ -214,6 +249,7 @@ android.Radio/
 │       ├── StationRepository.kt  adólista (Radio Browser) + gyorsítótár
 │       ├── Store.kt              kedvencek és beállítások
 │       ├── SleepTimer.kt         elalvás-időzítő
+│       ├── Updater.kt            önfrissítés a GitHub-kiadásból
 │       ├── Weather.kt            helyi időjárás (Open-Meteo, készülék helye / város)
 │       ├── Tv.kt                 Android TV felismerése
 │       ├── Alarm.kt              ébresztő (AlarmManager) + újraindítás utáni visszaállítás
@@ -223,9 +259,13 @@ android.Radio/
 │   ├── main.js, preload.js       főfolyamat, adólista, fájlkezelés
 │   ├── weather.js                időjárás-szolgáltatás (főfolyamat) és leírások (felület)
 │   ├── alarm.js                  az ébresztő időpont-számítása (főfolyamat és felület)
+│   ├── update.js                 önfrissítés a GitHub-kiadásból (letöltés + SHA-256)
 │   ├── icy-proxy.js              helyi proxy: kiolvassa az aktuális számot az adásból
 │   ├── scripts/after-pack.js     indító-burkoló (sandbox-kapcsolók az AppImage-hez)
 │   └── renderer/                 felület
+├── CHANGELOG.md                  változásnapló
+├── VERSION                       a verziószám egyetlen forrása
+├── scripts/set-version.sh        verzió beállítása (VERSION + asztali package.json)
 ├── assets/                       ikon (SVG/PNG), generáló szkript, képernyőkép
 └── .github/workflows/build.yml   CI: APK + AppImage + Release
 ```

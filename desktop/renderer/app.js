@@ -173,11 +173,40 @@ $('#settingsBtn').addEventListener('click', () => {
   $('#stResume').checked = state.resumeOnStart;
   $('#stWeather').checked = state.weather.enabled;
   $('#stCity').value = state.weather.city;
+  showVersion();
   $('#settingsDlg').showModal();
 });
 $('#stResume').addEventListener('change', (e) => { state.resumeOnStart = e.target.checked; save(); });
 $('#stWeather').addEventListener('change', (e) => { state.weather.enabled = e.target.checked; save(); scheduleWeather(); });
 $('#stCity').addEventListener('change', (e) => { state.weather.city = e.target.value.trim(); save(); scheduleWeather(); });
+
+// ---------- alkalmazás frissítése ----------
+async function showVersion() {
+  const info = await window.radio.appInfo();
+  $('#upVersion').textContent = `Telepített verzió: ${info.version}`;
+}
+$('#upCheck').addEventListener('click', async () => {
+  const btn = $('#upCheck'); btn.disabled = true;
+  $('#upInstall').hidden = true; $('#upLink').hidden = true; $('#upNotes').hidden = true;
+  $('#upStatus').textContent = 'Keresés a GitHubon…';
+  const r = await window.radio.checkUpdate();
+  btn.disabled = false;
+  if (r.error) { $('#upStatus').textContent = r.error; return; }
+  if (!r.newer) { $('#upStatus').textContent = `A legfrissebb verziót használod (${r.current}).`; return; }
+  $('#upStatus').textContent = `Új verzió érhető el: ${r.latest}`;
+  if (r.notes && r.notes.trim()) { $('#upNotes').textContent = r.notes.trim().slice(0, 1200); $('#upNotes').hidden = false; }
+  if (r.canInstall) $('#upInstall').hidden = false;
+  else { $('#upStatus').textContent += ' (az automatikus frissítés csak az AppImage-ből működik)'; $('#upLink').href = r.pageUrl; $('#upLink').hidden = false; }
+});
+$('#upInstall').addEventListener('click', async () => {
+  $('#upInstall').hidden = true; $('#upCheck').disabled = true;
+  $('#upProgress').value = 0; $('#upProgress').hidden = false;
+  $('#upStatus').textContent = 'Letöltés…';
+  const r = await window.radio.installUpdate();
+  if (r.error) { $('#upStatus').textContent = r.error; $('#upProgress').hidden = true; $('#upCheck').disabled = false; $('#upInstall').hidden = false; return; }
+  $('#upStatus').textContent = 'Kész, az app újraindul…';
+});
+window.radio.onUpdateProgress((p) => { $('#upProgress').value = p; $('#upStatus').textContent = `Letöltés… ${p}%`; });
 
 // ---------- elalvás-időzítő ----------
 let sleepInt = null, fadeInt = null, rampInt = null;

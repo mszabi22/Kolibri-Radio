@@ -1,11 +1,12 @@
 const { app, BrowserWindow, ipcMain, dialog, net, shell, Tray, Menu, nativeImage } = require('electron');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const Genres = require('./genres');
 const Alarm = require('./alarm');
 const Weather = require('./weather');
+const { createUpdater } = require('./update');
 const { createProxy } = require('./icy-proxy');
 
 // Médiabillentyűk és MPRIS (a környezet médiavezérlői) Linuxon
@@ -62,6 +63,47 @@ ipcMain.handle('stations:fetch', () => fetchStations());
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
 const weatherService = Weather.createService({ fetch: (u, o) => net.fetch(u, o) });
 ipcMain.handle('weather:get', (_e, city) => weatherService.get(city));
+// ---------- önfrissítés (GitHub) ----------
+const updater = createUpdater({ fetch: (u, o) => net.fetch(u, o) });
+let lastCheck = null;
+let updating = false;
+
+/** Amelyik AppImage-et cseréljük: a rendszerbe telepített másolat, ennek hiányában a futó fájl. */
+function updateTarget() {
+  const installed = path.join(dataHome(), 'android-radio', 'android.Radio.AppImage');
+  if (fs.existsSync(installed)) return installed;
+  return process.env.APPIMAGE || null;
+}
+
+ipcMain.handle('update:check', async () => {
+  try {
+    lastCheck = await updater.check(app.getVersion());
+    return { ...lastCheck, canInstall: !!updateTarget() };
+  } catch (e) { return { error: 'Nem sikerült a keresés: ' + (e.message || e) }; }
+});
+
+ipcMain.handle('update:install', async () => {
+  const target = updateTarget();
+  if (updating) return { error: 'A frissítés már folyamatban van.' };
+  if (!target) return { error: 'A frissítés csak az AppImage-ből működik.' };
+  if (!lastCheck || !lastCheck.newer || !lastCheck.asset) return { error: 'Előbb keress frissítést.' };
+  updating = true;
+  try {
+    const tmp = target + '.new';
+    await updater.download(lastCheck, tmp, (p) => { if (win && !win.isDestroyed()) win.webContents.send('update:progress', p); });
+    fs.chmodSync(tmp, 0o755);
+    fs.renameSync(tmp, target);          // a futó példány a régi fájlt használja tovább, az új a következő indításkor él
+    // Rövid várakozás után új példányt indítunk (a régi addigra kilép és elengedi az egypéldányos zárat)
+    spawn('/bin/sh', ['-c', 'sleep 2; exec "$0"', target], { detached: true, stdio: 'ignore' }).unref();
+    quitting = true;
+    setTimeout(() => app.quit(), 300);
+    return { ok: true };
+  } catch (e) {
+    updating = false;
+    return { error: e.message || String(e) };
+  }
+});
+
 ipcMain.handle('proxy:port', () => proxyPort);
 ipcMain.handle('store:load', () => readJson(userFile('settings.json'), {}));
 ipcMain.handle('store:save', (_e, data) => { fs.writeFileSync(userFile('settings.json'), JSON.stringify(data)); return true; });

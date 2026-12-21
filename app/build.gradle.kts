@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// A verzió egyetlen forrása a gyökérben lévő VERSION fájl (kiadáskor a CI a címkéből írja felül);
+// parancssorból felülbírálható: gradle assembleRelease -PappVersion=1.2.3
+val appVersion: String = (findProperty("appVersion") as String?) ?: rootProject.file("VERSION").readText().trim()
+val (verMajor, verMinor, verPatch) = appVersion.substringBefore('-').substringBefore('+').split('.').map { it.toInt() }
+
 android {
     namespace = "hu.sleepy.radio"
     compileSdk = 35
@@ -12,8 +17,8 @@ android {
         applicationId = "hu.sleepy.radio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = verMajor * 10000 + verMinor * 100 + verPatch   // 1.2.3 -> 10203
+        versionName = appVersion
     }
 
     // Saját kulcs a CI-ban / lokálisan környezeti változókból; hiányában a debug kulcs.

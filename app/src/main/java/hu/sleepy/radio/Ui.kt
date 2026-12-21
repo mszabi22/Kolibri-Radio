@@ -307,6 +307,8 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
     val weatherCity by Store.weatherCity.collectAsStateWithLifecycle()
     val weatherState by vm.weather.collectAsStateWithLifecycle()
     var showAbout by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val updateState by vm.update.collectAsStateWithLifecycle()
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.exportTo(uri)
     }
@@ -375,6 +377,38 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
                 OutlinedButton(onClick = { exportLauncher.launch("android-radio-settings.json") }) { Text("Mentés fájlba") }
                 OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) { Text("Betöltés fájlból") }
             }
+
+            HorizontalDivider()
+            Text("Alkalmazás frissítése", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Telepített verzió: ${Updater.installedVersion(ctx)}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when (val u = updateState) {
+                UpdateState.Idle -> {}
+                UpdateState.Checking -> Text("Keresés a GitHubon…", style = MaterialTheme.typography.bodyMedium)
+                is UpdateState.UpToDate -> Text("A legfrissebb verziót használod (${u.version}).", color = MaterialTheme.colorScheme.primary)
+                is UpdateState.Available -> {
+                    Text("Új verzió érhető el: ${u.info.version}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    if (u.info.notes.isNotBlank()) {
+                        Text(
+                            u.info.notes.trim().take(600),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Button(onClick = { vm.installUpdate(u.info) }) { Text("Letöltés és telepítés") }
+                }
+                is UpdateState.Downloading -> {
+                    Text("Letöltés… ${u.percent}%", style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(progress = { u.percent / 100f }, modifier = Modifier.fillMaxWidth())
+                }
+                UpdateState.Installing -> Text("A telepítő elindult, hagyd jóvá a telepítést.", style = MaterialTheme.typography.bodyMedium)
+                is UpdateState.Error -> Text(u.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+            OutlinedButton(
+                onClick = { vm.checkUpdate() },
+                enabled = updateState !is UpdateState.Checking && updateState !is UpdateState.Downloading,
+            ) { Text("Frissítések keresése") }
 
             HorizontalDivider()
             OutlinedButton(onClick = { vm.load(force = true); onDismiss() }) { Text("Adólista frissítése") }
