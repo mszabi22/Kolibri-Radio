@@ -1,7 +1,7 @@
 {
   "app": "android.Radio",
   "version": 1,
-  "updatedAt": 1797412169851,
+  "updatedAt": 1798009245057,
   "favorites": [
     {
       "id": "98b22cd2-0ec8-4bb1-a5f6-f168de7548b5",
@@ -43,6 +43,18 @@
       "logo": "https://www.youventusradio.hu/APPLIKACIO/Youventus_Medium_Logo.png",
       "tags": [],
       "bitrate": 96
+    },
+    {
+      "id": "2a92a6fe-de99-48a5-a542-5c64626d3361",
+      "name": "Oxygen Magyar Zene",
+      "url": "https://oxygenmusic.hu:8443/oxygenmagyarzene",
+      "logo": null,
+      "tags": [
+        "european",
+        "hungarian pop music",
+        "pop rock"
+      ],
+      "bitrate": 320
     },
     {
       "id": "ec52970d-802c-4145-812f-f8fa822c8a41",
@@ -109,7 +121,8 @@
     }
   ],
   "lastStationId": "cf6f73d9-5d72-4074-83e7-735afd5d48d7",
-  "theme": 0,
   "resumeOnStart": false,
-  "volume": 0.44
+  "volume": 0.8,
+  "weatherEnabled": true,
+  "weatherCity": "Pécs"
 }
