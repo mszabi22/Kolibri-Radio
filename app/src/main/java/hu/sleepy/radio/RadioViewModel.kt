@@ -57,7 +57,10 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     val isPlaying = MutableStateFlow(false)
     val buffering = MutableStateFlow(false)
     val stationName = MutableStateFlow<String?>(null)
-    val nowTitle = MutableStateFlow<String?>(null)
+    private val combinedTitle = MutableStateFlow<String?>(null)
+    /** Az éppen szóló szám: elsődlegesen az adásból közvetlenül kapott cím, másodlagosan a munkamenet metaadata. */
+    val nowTitle: StateFlow<String?> = combine(NowPlaying.title, combinedTitle) { icy, c -> icy ?: c }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val hasPrevNext = MutableStateFlow(false)
     private var controller: MediaController? = null
 
@@ -99,9 +102,10 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         playingId.value = item?.mediaId
         isPlaying.value = p.isPlaying
         buffering.value = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING
-        stationName.value = item?.mediaMetadata?.title?.toString()
+        val name = item?.mediaId?.let { StationRepository.find(it)?.name } ?: item?.mediaMetadata?.title?.toString()
+        stationName.value = name
         val t = p.mediaMetadata.title?.toString()
-        nowTitle.value = t?.takeIf { it.isNotBlank() && it != stationName.value }
+        combinedTitle.value = t?.takeIf { it.isNotBlank() && it != name }
         hasPrevNext.value = p.mediaItemCount > 1
     }
 

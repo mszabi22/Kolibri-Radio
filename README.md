@@ -31,7 +31,7 @@
 | Aktuális szám (előadó – cím) az értesítésben / a lejátszóban | ✅ | ✅ |
 | Lezárási képernyő és értesítési sáv vezérlők, fülhallgató-gombok | ✅ | ✅ (médiabillentyűk, MPRIS) |
 | **Android Auto** | ✅ | – |
-| Kedvencek (ez az alapnézet) | ✅ | ✅ |
+| Kedvencek (ez az alapnézet), sorrendjük módosítható | ✅ | ✅ |
 | **Elalvás-időzítő** (15–90 perc, a hang lassan elhalkul) | ✅ | ✅ |
 | **Ébresztő** kiválasztott csatornával (napokra is, fokozatosan erősödő hanggal) | ✅ | ✅ |
 | Keresés névre és műfajra, szűrés zenei műfaj szerint | ✅ | ✅ |
@@ -45,6 +45,12 @@
 | Automatikus telepítés a rendszerbe (alkalmazásmenü, ikon) | – | ✅ |
 | Világos és sötét téma | ✅ | sötét |
 | Adatgyűjtés, reklám, követés | ❌ nincs | ❌ nincs |
+
+### Kedvencek sorrendje
+
+* **Android (telefon és TV):** a Kedvencek fülön a *Sorrend* gombbal szerkesztő mód nyílik, ahol az adók mellett a fel/le nyilakkal lehet léptetni őket (a távirányítóval is), a *Kész* gomb zárja be. Szűrő vagy keresés közben a gomb nem jelenik meg.
+* **Linux:** a Kedvencek fülön az adókat húzással, vagy a soruk melletti ▲ ▼ nyilakkal lehet átrendezni.
+* A sorrend benne van a fájlos mentésben is, így átvihető a két verzió között.
 
 ### Hogyan működik az adólista?
 
@@ -66,7 +72,7 @@ Kész csomagokat a [**Releases**](https://github.com/mszabi22/android.Radio/rele
 
 Android 8.0 (API 26) vagy újabb szükséges.
 
-**Android TV / TV box (pl. Xiaomi Mi Box):** az app a tévés kezdőképernyőn is megjelenik (rádiós bannerrel), és távirányítóval vezérelhető. A **Vissza** gomb kétszeri megnyomása leállítja a zenét és kilép az appból (az első megnyomás csak figyelmeztet; ha éppen nem szól semmi, azonnal kilép). A **Kezdőlap** gomb a háttérben hagyja a lejátszást. Ha a listában a már kiválasztott adón állsz, az **OK** gomb szünetelteti, a következő **OK** folytatja (nem indítja újra elölről). Ha korábbi verziót már telepítettél, az új APK-t simán felülre telepítheted, a beállításaid megmaradnak.
+**Android TV / TV box (pl. Xiaomi Mi Box):** az app a tévés kezdőképernyőn is megjelenik (rádiós bannerrel), és távirányítóval vezérelhető. A **Vissza** gomb kétszeri megnyomása leállítja a zenét és kilép az appból (az első megnyomás csak figyelmeztet; ha éppen nem szól semmi, azonnal kilép). A **Kezdőlap** gomb a háttérben hagyja a lejátszást. Ha a listában a már kiválasztott adón állsz, az **OK** gomb szünetelteti, a következő **OK** folytatja (nem indítja újra elölről). Az app előtérben futása alatt a képernyővédő nem kapcsol be. Ha korábbi verziót már telepítettél, az új APK-t simán felülre telepítheted, a beállításaid megmaradnak.
 
 ### Linux (AppImage)
 

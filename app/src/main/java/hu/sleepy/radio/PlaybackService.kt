@@ -13,6 +13,8 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -63,7 +65,20 @@ class PlaybackService : MediaLibraryService() {
 
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                NowPlaying.set(null)                       // új adónál a régi szám címe nem maradhat ott
                 mediaItem?.mediaId?.let { Store.setLastStation(it) }
+            }
+
+            // Az adásba ágyazott „éppen szól" cím (ICY): ide közvetlenül is eljut, a felület ezt mutatja
+            override fun onMetadata(metadata: Metadata) {
+                for (i in 0 until metadata.length()) {
+                    val e = metadata[i]
+                    if (e is IcyInfo) NowPlaying.set(e.title)
+                }
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_IDLE) NowPlaying.set(null)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {

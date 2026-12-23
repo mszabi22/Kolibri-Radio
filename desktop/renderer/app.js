@@ -62,13 +62,17 @@ function renderGenres() {
 function renderList() {
   const list = visible();
   $('#favCount').textContent = state.favorites.length ? `(${state.favorites.length})` : '';
+  const reorder = state.tab === 'fav' && !state.genre && !state.q.trim() && state.favorites.length > 1;   // átrendezés csak szűrő nélkül
   $('#list').innerHTML = list.map((s) => {
     const meta = [s.tags.slice(0, 3).map(Genres.label).join(' • '), s.bitrate ? s.bitrate + ' kbps' : ''].filter(Boolean).join('  ·  ');
     const fav = isFav(s.id);
-    return `<li class="row ${state.current && state.current.id === s.id ? 'cur' : ''}" data-id="${esc(s.id)}">
+    const mv = reorder
+      ? `<span class="mv"><button data-mv="up" aria-label="Feljebb" title="Feljebb">▲</button><button data-mv="down" aria-label="Lejjebb" title="Lejjebb">▼</button></span>`
+      : '';
+    return `<li class="row ${state.current && state.current.id === s.id ? 'cur' : ''}" data-id="${esc(s.id)}"${reorder ? ' draggable="true"' : ''}>
       <div class="logo">${s.logo ? `<img src="${esc(s.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
       <div><div class="r-name">${esc(s.name)}</div><div class="r-meta">${esc(meta)}</div></div>
-      <button class="heart ${fav ? 'on' : ''}" data-fav="${esc(s.id)}" aria-label="${fav ? 'Eltávolítás a kedvencekből' : 'Kedvencekhez'}" aria-pressed="${fav}">${HEART(fav)}</button>
+      <div class="acts">${mv}<button class="heart ${fav ? 'on' : ''}" data-fav="${esc(s.id)}" aria-label="${fav ? 'Eltávolítás a kedvencekből' : 'Kedvencekhez'}" aria-pressed="${fav}">${HEART(fav)}</button></div>
     </li>`;
   }).join('');
   const empty = $('#empty');
@@ -309,7 +313,46 @@ window.radio.onAlarm(({ once, skipped }) => {
 });
 
 // ---------- események ----------
+// ---------- kedvencek sorrendje (nyilak + húzás) ----------
+function moveFav(id, delta) {
+  const l = state.favorites, i = l.findIndex((f) => f.id === id), j = i + delta;
+  if (i < 0 || j < 0 || j >= l.length) return;
+  [l[i], l[j]] = [l[j], l[i]];
+  save(); renderList();
+}
+function dropFav(dragId, targetId, after) {
+  const l = state.favorites, from = l.findIndex((f) => f.id === dragId);
+  if (from < 0 || dragId === targetId) return;
+  const [item] = l.splice(from, 1);
+  let to = l.findIndex((f) => f.id === targetId);
+  if (after) to++;
+  l.splice(to, 0, item);
+  save(); renderList();
+}
+let dragId = null;
+const clearDrop = () => document.querySelectorAll('.row.before, .row.after').forEach((r) => r.classList.remove('before', 'after'));
+$('#list').addEventListener('dragstart', (e) => {
+  const row = e.target.closest('.row'); if (!row) return;
+  dragId = row.dataset.id; row.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
+});
+$('#list').addEventListener('dragover', (e) => {
+  const row = e.target.closest('.row'); if (!dragId || !row) return;
+  e.preventDefault(); clearDrop();
+  const r = row.getBoundingClientRect();
+  row.classList.add(e.clientY > r.top + r.height / 2 ? 'after' : 'before');
+});
+$('#list').addEventListener('drop', (e) => {
+  const row = e.target.closest('.row'); if (!dragId || !row) return;
+  e.preventDefault();
+  const r = row.getBoundingClientRect();
+  dropFav(dragId, row.dataset.id, e.clientY > r.top + r.height / 2);
+});
+$('#list').addEventListener('dragend', () => { dragId = null; clearDrop(); document.querySelectorAll('.row.dragging').forEach((r) => r.classList.remove('dragging')); });
+
 $('#list').addEventListener('click', (e) => {
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { e.stopPropagation(); moveFav(mv.closest('.row').dataset.id, mv.dataset.mv === 'up' ? -1 : 1); return; }
   const fav = e.target.closest('[data-fav]');
   if (fav) {
     e.stopPropagation();

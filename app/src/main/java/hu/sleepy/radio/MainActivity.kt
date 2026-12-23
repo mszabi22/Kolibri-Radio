@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -24,6 +25,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Android TV: amíg az app az előtérben van, ne kapcsoljon be a képernyővédő / ne aludjon el a kijelző
+        if (isTelevision()) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             val vm: RadioViewModel = viewModel()
             val theme by Store.theme.collectAsStateWithLifecycle()

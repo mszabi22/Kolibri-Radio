@@ -38,6 +38,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Thunderstorm
 import androidx.compose.material.icons.filled.Umbrella
 import androidx.compose.material.icons.filled.WbCloudy
@@ -84,6 +87,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -125,6 +129,7 @@ fun RadioScreen(vm: RadioViewModel) {
     val favorites by Store.favorites.collectAsStateWithLifecycle()
     val playingId by vm.playingId.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
+    var editOrder by remember { mutableStateOf(false) }
     var showAlarm by remember { mutableStateOf(false) }
     val alarm by Store.alarm.collectAsStateWithLifecycle()
     val favIds = remember(favorites) { favorites.map { it.id }.toSet() }
@@ -183,6 +188,19 @@ fun RadioScreen(vm: RadioViewModel) {
                 }
             }
 
+            // Kedvencek sorrendjének szerkesztése (csak szűrő nélkül értelmes)
+            val canEdit = onlyFavs && favorites.size > 1 && query.isBlank() && genre == null
+            LaunchedEffect(canEdit) { if (!canEdit) editOrder = false }
+            if (canEdit) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { editOrder = !editOrder }) {
+                        Icon(Icons.Filled.SwapVert, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (editOrder) "Kész" else "Sorrend")
+                    }
+                }
+            }
+
             when {
                 loading && all.isEmpty() -> Centered { CircularProgressIndicator() }
                 error != null && all.isEmpty() -> Centered {
@@ -198,10 +216,17 @@ fun RadioScreen(vm: RadioViewModel) {
                 }
                 else -> LazyColumn(contentPadding = PaddingValues(bottom = if (playingId == null) navBottom else 0.dp)) {
                     items(visible, key = { it.id }) { s ->
+                        val idx = visible.indexOf(s)
                         StationRow(
                             s = s, selected = s.id == playingId, favorite = s.id in favIds,
                             // TV-n a már kiválasztott adóra OK = szünet / folytatás (nem indul újra elölről)
-                            onPlay = { if (tv && s.id == playingId) vm.toggle() else vm.play(s, visible) }, onFav = { Store.toggleFavorite(s) },
+                            onPlay = {
+                                if (editOrder) Unit
+                                else if (tv && s.id == playingId) vm.toggle() else vm.play(s, visible)
+                            },
+                            onFav = { Store.toggleFavorite(s) },
+                            editMode = editOrder, canUp = idx > 0, canDown = idx < visible.size - 1,
+                            onUp = { Store.moveFavorite(s.id, -1) }, onDown = { Store.moveFavorite(s.id, 1) },
                         )
                     }
                 }
@@ -221,7 +246,10 @@ private fun Centered(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StationRow(s: Station, selected: Boolean, favorite: Boolean, onPlay: () -> Unit, onFav: () -> Unit) {
+private fun StationRow(
+    s: Station, selected: Boolean, favorite: Boolean, onPlay: () -> Unit, onFav: () -> Unit,
+    editMode: Boolean = false, canUp: Boolean = false, canDown: Boolean = false, onUp: () -> Unit = {}, onDown: () -> Unit = {},
+) {
     ListItem(
         modifier = Modifier.clickable(onClick = onPlay),
         colors = ListItemDefaults.colors(
@@ -237,12 +265,19 @@ private fun StationRow(s: Station, selected: Boolean, favorite: Boolean, onPlay:
             if (info.isNotEmpty()) Text(info.joinToString("  ·  "), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         trailingContent = {
-            IconButton(onClick = onFav) {
-                Icon(
-                    if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    if (favorite) "Eltávolítás a kedvencekből" else "Kedvencekhez",
-                    tint = if (favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
+            if (editMode) {
+                Row {
+                    IconButton(onClick = onUp, enabled = canUp) { Icon(Icons.Filled.KeyboardArrowUp, "Feljebb") }
+                    IconButton(onClick = onDown, enabled = canDown) { Icon(Icons.Filled.KeyboardArrowDown, "Lejjebb") }
+                }
+            } else {
+                IconButton(onClick = onFav) {
+                    Icon(
+                        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        if (favorite) "Eltávolítás a kedvencekből" else "Kedvencekhez",
+                        tint = if (favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    )
+                }
             }
         },
     )

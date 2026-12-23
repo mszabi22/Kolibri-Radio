@@ -62,6 +62,17 @@ object Store {
     // ---- felhasználói módosítások ----
     fun isFavorite(id: String) = _favorites.value.any { it.id == id }
 
+    /** A kedvenc adó áthelyezése a listában (delta: -1 = feljebb, +1 = lejjebb). */
+    fun moveFavorite(id: String, delta: Int) {
+        val l = _favorites.value.toMutableList()
+        val i = l.indexOfFirst { it.id == id }
+        val j = i + delta
+        if (i < 0 || j < 0 || j >= l.size) return
+        java.util.Collections.swap(l, i, j)
+        _favorites.value = l
+        changed()
+    }
+
     fun toggleFavorite(s: Station) {
         _favorites.value = if (isFavorite(s.id)) _favorites.value.filterNot { it.id == s.id } else _favorites.value + s
         changed()

@@ -93,6 +93,15 @@ progress { width: 100%; margin-top: 10px; accent-color: var(--amber); }
 .notes { width: 100%; max-height: 120px; overflow: auto; text-align: left; white-space: pre-wrap; background: var(--night); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: 12.5px/1.45 inherit; color: var(--muted); margin: 8px 0 0; }
 #upLink { margin-top: 6px; font-size: 13.5px; }
 
+.acts { display: flex; align-items: center; gap: 4px; }
+.mv { display: flex; flex-direction: column; }
+.mv button { background: none; border: 0; color: var(--muted); font-size: 9px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
+.mv button:hover { color: var(--amber); background: rgba(255,255,255,.07); }
+.row[draggable="true"] { cursor: grab; }
+.row.dragging { opacity: .4; }
+.row.before { box-shadow: inset 0 3px 0 var(--amber); }
+.row.after { box-shadow: inset 0 -3px 0 var(--amber); }
+
 /* ---- névjegy ---- */
 dialog.dlg { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 18px; padding: 28px 32px 24px; width: min(420px, 92vw); box-shadow: 0 24px 70px rgba(0,0,0,.55); }
 dialog.dlg { max-height: 92vh; overflow-y: auto; }

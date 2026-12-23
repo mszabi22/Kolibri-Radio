@@ -3,6 +3,16 @@
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlást követi, a verziózás a [SemVer](https://semver.org/lang/hu/) szerint történik.
 Minden kiadásnál a `VERSION` fájlt, ezt a naplót és a Release címkéjét (`v<VERSION>`) együtt kell frissíteni.
 
+## [1.3.0] - 2026-12-22
+
+### Hozzáadva
+- A kedvencek sorrendje módosítható mindhárom felületen: Androidon (telefon és TV) a *Sorrend* gombbal feljebb/lejjebb léptetve, Linuxon nyilakkal és húzással.
+- Android TV: az app előtérben futása alatt nem kapcsol be a képernyővédő, és a kijelző sem alszik el.
+- A workflow figyelmeztet, ha a Release címkéje nem egyezik a `VERSION` fájllal, vagy a `CHANGELOG.md`-ben nincs bejegyzés az aktuális verzióhoz (a build ettől még lefut).
+
+### Javítva
+- Android: az éppen szóló szám címe (ICY-metaadat) nem jelent meg. Mostantól a lejátszó közvetlenül adja át a felületnek, az adó nevét pedig az adólistából keresi ki, így a cím biztosan látszik.
+
 ## [1.2.0] - 2026-12-21
 
 ### Hozzáadva
