@@ -14,12 +14,14 @@ import androidx.media3.session.SessionToken
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.google.common.util.concurrent.MoreExecutors
 
 class RadioViewModel(app: Application) : AndroidViewModel(app) {
@@ -182,12 +184,52 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             update.value = UpdateState.Downloading(0)
             update.value = try {
                 val apk = Updater.download(ctx, info) { update.value = UpdateState.Downloading(it) }
-                Updater.install(ctx, apk)
-                UpdateState.Installing
+                if (Updater.signaturesMatch(ctx, apk) == false) {
+                    UpdateState.NeedsCleanInstall(info, apk)          // más kulcs: csak tiszta telepítéssel megy
+                } else {
+                    Updater.install(ctx, apk)
+                    UpdateState.Installing
+                }
             } catch (e: Exception) {
                 UpdateState.Error(e.message ?: e.javaClass.simpleName)
             }
         }
+    }
+
+    /** Tiszta telepítés: APK és beállítások mentése a Letöltések mappába, majd a régi verzió eltávolítása. */
+    val storageRequest = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var pendingClean: UpdateState.NeedsCleanInstall? = null
+
+    fun cleanInstall(state: UpdateState.NeedsCleanInstall) {
+        if (android.os.Build.VERSION.SDK_INT < 29 &&
+            ctx.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingClean = state
+            storageRequest.tryEmit(Unit)
+            return
+        }
+        viewModelScope.launch {
+            update.value = try {
+                withContext(Dispatchers.IO) {
+                    Updater.saveToDownloads(ctx, state.info.apkName, "application/vnd.android.package-archive") { out ->
+                        state.apk.inputStream().use { it.copyTo(out) }
+                    }
+                    Updater.saveToDownloads(ctx, "Kolibri-Radio-beallitasok.json", "application/json") { out ->
+                        out.write(Store.toJson().toByteArray(Charsets.UTF_8))
+                    }
+                }
+                Updater.uninstallSelf(ctx)
+                UpdateState.Installing
+            } catch (e: Exception) {
+                UpdateState.Error("Nem sikerült elmenteni a fájlokat: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    fun onStoragePermission(granted: Boolean) {
+        val p = pendingClean ?: return
+        pendingClean = null
+        if (granted) cleanInstall(p) else update.value = UpdateState.Error("A Letöltések mappába íráshoz engedély kell.")
     }
 
     // ---- elalvás-időzítő, ébresztő ----
@@ -214,7 +256,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             val msg = try {
                 val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val o = JSONObject(text)
-                if (o.optString("app") != "android.Radio") "Ez nem android.Radio beállításfájl."
+                if (o.optString("app") != "android.Radio") "Ez nem Kolibri Rádió beállításfájl."
                 else { Store.importFile(o); "Betöltve: ${Store.favorites.value.size} kedvenc." }
             } catch (e: Exception) {
                 "Betöltési hiba: ${e.message ?: e.javaClass.simpleName}"

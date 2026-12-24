@@ -59,11 +59,11 @@ jobs:
       - name: APK építése (debug aláírással, telepíthető)
         run: gradle assembleDebug --stacktrace
       - name: APK átnevezése
-        run: cp app/build/outputs/apk/debug/app-debug.apk "android.Radio-${VERSION}.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "Kolibri-Radio-${VERSION}.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: android.Radio-apk
-          path: android.Radio-*.apk
+          path: Kolibri-Radio-*.apk
 
   desktop:
     name: Linux AppImage
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: android.Radio-appimage
-          path: desktop/dist/android.Radio-*.AppImage
+          path: desktop/dist/Kolibri-Radio-*.AppImage
 
   release:
     name: Mellékletek feltöltése a Release-hez
@@ -104,11 +104,11 @@ jobs:
         working-directory: out
         run: |
           ls -l
-          sha256sum android.Radio-* > SHA256SUMS.txt
+          sha256sum Kolibri-Radio-* > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.release.tag_name }}
           files: |
-            out/android.Radio-*.apk
-            out/android.Radio-*.AppImage
+            out/Kolibri-Radio-*.apk
+            out/Kolibri-Radio-*.AppImage
             out/SHA256SUMS.txt

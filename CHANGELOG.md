@@ -3,6 +3,19 @@
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlást követi, a verziózás a [SemVer](https://semver.org/lang/hu/) szerint történik.
 Minden kiadásnál a `VERSION` fájlt, ezt a naplót és a Release címkéjét (`v<VERSION>`) együtt kell frissíteni.
 
+## [1.4.0] - 2026-12-23
+
+### Módosítva
+- **Az alkalmazás új neve: Kolibri Rádió** (korábban android.Radio) Androidon és Linuxon is: ikon alatti név, felső sor, Névjegy, tálca, alkalmazásmenü-bejegyzés. A kiadási fájlok nevei is követik: `Kolibri-Radio-<verzió>.apk` és `Kolibri-Radio-<verzió>-x86_64.AppImage`. A csomagazonosító (`hu.sleepy.radio`), a beállítások helye és a fájlos mentés formátuma nem változott, ezért a meglévő telepítés és adatok megmaradnak. A GitHub-tároló neve android.Radio marad.
+- **Új ikon**: kolibri fülhallgatóval, zenét hallgat. Android (adaptív, témázható monokróm és értesítési változattal), Linux (alkalmazásmenü, tálca), TV banner és README egyaránt ezt használja. A rajz generátora: `assets/make_icon.py`.
+- A keresőmező nem látszik állandóan felül: a **Keresés** gomb a Sorrend gomb mellett van, és a mező csak a megnyomása után jelenik meg.
+- Android TV: a távirányítós fókusz sorrendje lefelé: ébresztő, beállítások, Kedvencek/Összes fül, Sorrend, Keresés, (kereső mező,) műfajok, rádióadók.
+- Android TV: **jól látható fókuszkeret** minden gombon, kapcsolón, fülön, listaelemen, a Beállításokban és a párbeszédablakokban is.
+
+### Javítva
+- Android: az alkalmazás saját frissítése a régi verzió fölé települ. A CI-build mostantól stabil aláíró kulccsal készül (`signing/kolibri.jks`, lásd `signing/README.md`); korábban minden futás más kulcsot használt, ezért az Android visszautasította a frissítést.
+- Android: ha az új APK mégis más kulccsal van aláírva (például az első, kulcsváltós frissítésnél), az app végigvezet a tiszta telepítésen: elmenti az APK-t és a beállításokat a Letöltések mappába, eltávolítja a régi verziót, utána a letöltött APK-ból telepíthető az új.
+
 ## [1.3.0] - 2026-12-22
 
 ### Hozzáadva

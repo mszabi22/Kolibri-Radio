@@ -1,7 +1,7 @@
 {
   "name": "android-radio",
-  "productName": "android.Radio",
-  "version": "1.3.0",
+  "productName": "Kolibri Rádió",
+  "version": "1.4.0",
   "description": "Magyar online rádiók asztali lejátszója",
   "main": "main.js",
   "author": "mszabi22",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "hu.sleepy.radio.desktop",
-    "productName": "android.Radio",
+    "productName": "Kolibri Rádió",
     "icon": "icon.png",
     "directories": {
       "output": "dist"
@@ -41,7 +41,7 @@
       "target": "AppImage",
       "category": "AudioVideo",
       "executableName": "android-radio",
-      "artifactName": "android.Radio-${version}-x86_64.AppImage",
+      "artifactName": "Kolibri-Radio-${version}-x86_64.AppImage",
       "synopsis": "Magyar online rádiók"
     },
     "afterPack": "scripts/after-pack.js"

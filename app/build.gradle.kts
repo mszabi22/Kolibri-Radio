@@ -23,6 +23,17 @@ android {
 
     // Saját kulcs a CI-ban / lokálisan környezeti változókból; hiányában a debug kulcs.
     signingConfigs {
+        // A debug build a tárolóban lévő stabil projekt-kulccsal íródik alá (signing/README.md), így a CI-ban
+        // minden build ugyanazzal a kulccsal készül, és az új verzió felülre telepíthető a régire.
+        getByName("debug") {
+            val projectKey = rootProject.file("signing/kolibri.jks")
+            if (projectKey.exists()) {
+                storeFile = projectKey
+                storePassword = "kolibri"
+                keyAlias = "kolibri"
+                keyPassword = "kolibri"
+            }
+        }
         create("release") {
             val ks = System.getenv("RADIO_KEYSTORE")
             if (ks != null) {

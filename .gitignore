@@ -9,3 +9,5 @@
 *.keystore
 desktop/node_modules/
 desktop/dist/
+# a nem titkos projekt-kulcs (stabil aláírás a CI-ban)
+!signing/kolibri.jks

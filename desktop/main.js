@@ -3,6 +3,9 @@ const os = require('os');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+// Az adatmappa a régi néven marad, így az átnevezés nem viszi el a beállításokat és a kedvenceket
+app.setPath('userData', path.join(app.getPath('appData'), 'android.Radio'));
+
 const Genres = require('./genres');
 const Alarm = require('./alarm');
 const Weather = require('./weather');
@@ -122,13 +125,13 @@ ipcMain.handle('settings:import', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Beállítások betöltése', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const data = readJson(r.filePaths[0], null);
-  return data && data.app === 'android.Radio' ? data : { error: 'Ez nem android.Radio beállításfájl.' };
+  return data && data.app === 'android.Radio' ? data : { error: 'Ez nem Kolibri Rádió beállításfájl.' };
 });
 
 function createWindow() {
   win = new BrowserWindow({
     width: 1080, height: 720, minWidth: 760, minHeight: 520,
-    backgroundColor: '#0C1428', title: 'android.Radio', icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#0C1428', title: 'Kolibri Rádió', icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
@@ -148,7 +151,7 @@ function toggleWindow() { if (win && win.isVisible() && win.isFocused()) win.hid
 function updateTray() {
   if (!tray) return;
   const { playing, name, title, sleepEnds } = playerState;
-  tray.setToolTip(name ? (title ? `${name} – ${title}` : name) : 'android.Radio');
+  tray.setToolTip(name ? (title ? `${name} – ${title}` : name) : 'Kolibri Rádió');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Megnyitás / elrejtés', click: toggleWindow },
     { type: 'separator' },
@@ -202,7 +205,7 @@ ipcMain.handle('autostart:set', (_e, on) => {
     if (!target) return false;                                 // fejlesztői módban nincs mit beállítani
     fs.mkdirSync(path.dirname(autostartFile()), { recursive: true });
     fs.writeFileSync(autostartFile(), [
-      '[Desktop Entry]', 'Type=Application', 'Name=android.Radio', 'Comment=Magyar online rádiók (tálcára indul)',
+      '[Desktop Entry]', 'Type=Application', 'Name=Kolibri Rádió', 'Comment=Magyar online rádiók (tálcára indul)',
       `Exec="${target}" --hidden`, 'Icon=android-radio', 'Terminal=false', 'X-GNOME-Autostart-enabled=true', ''
     ].join('\n'));
     return true;
@@ -236,7 +239,7 @@ async function integrate() {
     }
     fs.writeFileSync(iconFile, fs.readFileSync(path.join(__dirname, 'icon.png')));
     fs.writeFileSync(desktopFile, [
-      '[Desktop Entry]', 'Type=Application', 'Name=android.Radio',
+      '[Desktop Entry]', 'Type=Application', 'Name=Kolibri Rádió',
       'GenericName=Magyar online rádiók', 'Comment=Magyarországi online rádiók hallgatása',
       `Exec="${target}"`, 'Icon=android-radio', 'Terminal=false',
       'Categories=AudioVideo;Audio;Player;', 'Keywords=rádió;radio;zene;', 'StartupWMClass=android-radio', ''

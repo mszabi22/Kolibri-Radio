@@ -109,7 +109,7 @@ function renderPlayer() {
   const i = state.queue.findIndex((x) => x.id === s.id);
   $('#needle').style.left = (state.queue.length > 1 ? (i / (state.queue.length - 1)) * 100 : 50) + '%';
   $('#prev').hidden = $('#next').hidden = state.queue.length < 2;
-  document.title = state.playing && state.title ? `${state.title} – ${s.name}` : 'android.Radio';
+  document.title = state.playing && state.title ? `${state.title} – ${s.name}` : 'Kolibri Rádió';
   updateMediaSession();
 }
 
@@ -117,7 +117,7 @@ function updateMediaSession() {
   if (!('mediaSession' in navigator) || !state.current) return;
   const s = state.current;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: state.title || s.name, artist: s.name, album: 'android.Radio',
+    title: state.title || s.name, artist: s.name, album: 'Kolibri Rádió',
     artwork: s.logo ? [{ src: s.logo }] : []
   });
   navigator.mediaSession.playbackState = state.playing ? 'playing' : 'paused';

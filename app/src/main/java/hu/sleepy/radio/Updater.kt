@@ -1,6 +1,12 @@
 package hu.sleepy.radio
 
+import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -29,6 +35,8 @@ sealed interface UpdateState {
     data class UpToDate(val version: String) : UpdateState
     data class Available(val info: ReleaseInfo) : UpdateState
     data class Downloading(val percent: Int) : UpdateState
+    /** Az új APK más kulccsal van aláírva, ezért csak a régi eltávolítása után telepíthető. */
+    data class NeedsCleanInstall(val info: ReleaseInfo, val apk: File) : UpdateState
     data object Installing : UpdateState
     data class Error(val message: String) : UpdateState
 }
@@ -136,6 +144,48 @@ object Updater {
             }
         }
         out
+    }
+
+    /**
+     * Egyezik-e a letöltött APK aláírása a telepítettével? Ha nem, az Android nem engedi a felülre telepítést.
+     * null = nem sikerült megállapítani (ilyenkor a normál telepítést próbáljuk).
+     */
+    @Suppress("DEPRECATION")
+    fun signaturesMatch(ctx: Context, apk: File): Boolean? = runCatching {
+        val pm = ctx.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        fun sigs(i: PackageInfo?): Set<String>? =
+            if (Build.VERSION.SDK_INT >= 28) i?.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
+            else i?.signatures?.map { it.toCharsString() }?.toSet()
+        val installed = sigs(pm.getPackageInfo(ctx.packageName, flags))
+        val archive = sigs(pm.getPackageArchiveInfo(apk.path, flags))
+        if (installed == null || archive == null) null else installed == archive
+    }.getOrNull()
+
+    /** Fájl mentése a nyilvános Letöltések mappába (az app eltávolítása után is megmarad). Visszatér a fájl nevével. */
+    fun saveToDownloads(ctx: Context, name: String, mime: String, writer: (java.io.OutputStream) -> Unit): String {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, mime)
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("A Letöltések mappa nem írható.")
+            ctx.contentResolver.openOutputStream(uri)!!.use(writer)
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
+            File(dir, name).outputStream().use(writer)
+        }
+        return name
+    }
+
+    /** Az app eltávolítása (a rendszer megerősítést kér). */
+    fun uninstallSelf(ctx: Context) {
+        ctx.startActivity(
+            Intent(Intent.ACTION_DELETE, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     /** Az Android-ban az „ismeretlen forrásból való telepítés" engedélyét alkalmanként külön kell megadni. */

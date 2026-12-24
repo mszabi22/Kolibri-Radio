@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icon.png" width="132" alt="android.Radio ikon">
+  <img src="assets/icon.png" width="132" alt="Kolibri Rádió ikon">
 </p>
 
-<h1 align="center">android.Radio</h1>
+<h1 align="center">Kolibri Rádió</h1>
 
 <p align="center">
   <strong>Magyar online rádiók a zsebedben, az autódban és az asztalodon.</strong><br>
@@ -66,7 +66,7 @@ Kész csomagokat a [**Releases**](https://github.com/mszabi22/android.Radio/rele
 
 ### Android
 
-1. Töltsd le az `android.Radio.apk` fájlt a telefonodra.
+1. Töltsd le az `Kolibri Rádió.apk` fájlt a telefonodra.
 2. Nyisd meg, és engedélyezd az ismeretlen forrásból való telepítést, ha a telefon kéri.
 3. Első indításkor engedélyezd az értesítéseket (Android 13-tól kell), ez jeleníti meg az aktuális számot.
 
@@ -77,11 +77,11 @@ Android 8.0 (API 26) vagy újabb szükséges.
 ### Linux (AppImage)
 
 ```bash
-chmod +x android.Radio-*-x86_64.AppImage
-./android.Radio-*-x86_64.AppImage
+chmod +x Kolibri-Radio-*-x86_64.AppImage
+./Kolibri-Radio-*-x86_64.AppImage
 ```
 
-**Első indításkor az app magától települ a rendszerbe:** átmásolja magát a `~/.local/share/android-radio/` mappába, és létrehozza az alkalmazásmenü-bejegyzést meg az ikont. Ezután a letöltött fájlt akár törölheted, az **android.Radio** megtalálható az alkalmazásmenüben (Hang és videó kategória). Új verziónál a következő indításkor frissíti magát. Rendszergazdai jog nem kell.
+**Első indításkor az app magától települ a rendszerbe:** átmásolja magát a `~/.local/share/android-radio/` mappába, és létrehozza az alkalmazásmenü-bejegyzést meg az ikont. Ezután a letöltött fájlt akár törölheted, az **Kolibri Rádió** megtalálható az alkalmazásmenüben (Hang és videó kategória). Új verziónál a következő indításkor frissíti magát. Rendszergazdai jog nem kell.
 
 **Elalvás-időzítő és ébresztő:** a lejátszósáv holdikonjával 15–90 percre időzíthető a kikapcsolás (a tálcaikon menüjében is), az oldalsáv **Ébresztő** gombjával pedig időpont, napok és csatorna állítható be. Az ébresztő a tálcán futó appban szól, ezért az ablakot nyugodtan bezárhatod. A *Induljon a rendszerrel* jelölőnégyzettel bejelentkezéskor magától, a tálcára indul. A gép ne legyen alvó állapotban, mert a számítógépet az app nem tudja felébreszteni.
 
@@ -97,7 +97,7 @@ rm -rf ~/.local/share/android-radio ~/.local/share/applications/android-radio.de
 Ha a rendszered nem tud AppImage-et futtatni, telepítsd a FUSE 2 csomagot (`sudo apt install libfuse2`, Ubuntu 24.04-en `libfuse2t64`), vagy indítsd így:
 
 ```bash
-./android.Radio-*-x86_64.AppImage --appimage-extract-and-run
+./Kolibri-Radio-*-x86_64.AppImage --appimage-extract-and-run
 ```
 
 A beállításaid a `~/.config/android.Radio/` mappában vannak.
@@ -123,14 +123,14 @@ A beállításaid a `~/.config/android.Radio/` mappában vannak.
 
 ## Android Auto
 
-Az app médiaalkalmazásként jelenik meg az autó kijelzőjén. Három szinten böngészhető: **Kedvencek**, **Műfajok** és **Összes rádió**. A keresés és a hangalapú indítás is támogatott (például „Játszd az android.Radio-n a Retro Rádiót”), az előző/következő gombbal pedig a kedvenceid között léptethetsz.
+Az app médiaalkalmazásként jelenik meg az autó kijelzőjén. Három szinten böngészhető: **Kedvencek**, **Műfajok** és **Összes rádió**. A keresés és a hangalapú indítás is támogatott (például „Játszd az Kolibri Rádió-n a Retro Rádiót”), az előző/következő gombbal pedig a kedvenceid között léptethetsz.
 
 Mivel az APK nem a Play Áruházból jön, az Android Auto alapból elrejti. Egyszeri beállítás kell hozzá:
 
 1. Nyisd meg az **Android Auto** beállításait a telefonon.
 2. Koppints tízszer a **Verzió** sorra, így bekapcsol a fejlesztői mód.
 3. Fejlesztői beállítások (jobb felső három pont) → **Ismeretlen források** engedélyezése.
-4. Csatlakoztasd a telefont az autóhoz, az android.Radio a médiaalkalmazások között lesz.
+4. Csatlakoztasd a telefont az autóhoz, az Kolibri Rádió a médiaalkalmazások között lesz.
 
 ---
 
@@ -195,7 +195,7 @@ cd desktop
 npm ci
 npm test            # ICY-proxy önteszt
 npm start           # futtatás fejlesztői módban
-npm run dist        # dist/android.Radio-<verzió>-x86_64.AppImage
+npm run dist        # dist/Kolibri Rádió-<verzió>-x86_64.AppImage
 ```
 
 ### GitHub Actions
@@ -206,8 +206,8 @@ A `.github/workflows/build.yml` két dolgot csinál:
 * **Új Release közzététele:** a Release címkéjéből (pl. `v1.2.0`) olvassa a verziószámot, megépíti az APK-t és az AppImage-et, és **a Release mellékleteként feltölti** őket a fájlnevekben a verzióval, valamint egy `SHA256SUMS.txt` ellenőrző összeg-fájllal:
 
   ```
-  android.Radio-1.2.0.apk
-  android.Radio-1.2.0-x86_64.AppImage
+  Kolibri-Radio-1.2.0.apk
+  Kolibri-Radio-1.2.0-x86_64.AppImage
   SHA256SUMS.txt
   ```
 
@@ -272,7 +272,7 @@ android.Radio/
 ├── CHANGELOG.md                  változásnapló
 ├── VERSION                       a verziószám egyetlen forrása
 ├── scripts/set-version.sh        verzió beállítása (VERSION + asztali package.json)
-├── assets/                       ikon (SVG/PNG), generáló szkript, képernyőkép
+├── assets/                       ikon (SVG/PNG, kolibri fülhallgatóval), generáló szkript, TV banner, képernyőkép
 └── .github/workflows/build.yml   CI: APK + AppImage + Release
 ```
 

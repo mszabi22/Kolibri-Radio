@@ -35,7 +35,9 @@ class MainActivity : ComponentActivity() {
             val city by Store.weatherCity.collectAsStateWithLifecycle()
             val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
                 vm.onLocationPermission(WeatherRepo.hasLocationPermission(this@MainActivity))
+                vm.onStoragePermission(checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
             }
+            LaunchedEffect(Unit) { vm.storageRequest.collect { permissions.launch(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE)) } }
 
             // Értesítés (Android 13+) és durva helyzet (időjárás, ha nincs megadva város) – egyetlen kéréssel
             LaunchedEffect(weatherOn, city) {

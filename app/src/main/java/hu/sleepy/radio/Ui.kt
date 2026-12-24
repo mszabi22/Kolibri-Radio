@@ -57,36 +57,30 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,18 +131,47 @@ fun RadioScreen(vm: RadioViewModel) {
     val tv = LocalContext.current.isTelevision()
     val weather by vm.weather.collectAsStateWithLifecycle()
 
+    // ---- Android TV fókuszsorrend (lefelé): ébresztő, beállítások, fülek, sorrend, keresés, [kereső mező], műfajok, adók ----
+    var searchOpen by remember { mutableStateOf(false) }
+    val canEdit = onlyFavs && favorites.size > 1 && query.isBlank() && genre == null    // sorrend csak szűrő nélkül értelmes
+    LaunchedEffect(canEdit) { if (!canEdit) editOrder = false }
+    val frAlarm = remember { FocusRequester() }
+    val frSettings = remember { FocusRequester() }
+    val frTab = remember { FocusRequester() }          // Kedvencek fül
+    val frTabAll = remember { FocusRequester() }       // Összes fül (a Kedvencekkel azonos lépcsőn)
+    val frOrder = remember { FocusRequester() }
+    val frSearchBtn = remember { FocusRequester() }
+    val frSearchField = remember { FocusRequester() }
+    val frChip = remember { FocusRequester() }
+    val frRow = remember { FocusRequester() }
+    val stops = buildList {
+        add(frAlarm); add(frSettings); add(frTab)
+        if (canEdit) add(frOrder)
+        add(frSearchBtn)
+        if (searchOpen) add(frSearchField)
+        if (genres.isNotEmpty()) add(frChip)
+        if (visible.isNotEmpty()) add(frRow)
+    }
+    fun nav(fr: FocusRequester): Modifier {
+        val i = stops.indexOf(if (fr === frTabAll) frTab else fr)
+        return Modifier.focusRequester(fr).focusProperties {
+            up = stops.getOrNull(i - 1) ?: FocusRequester.Default
+            down = stops.getOrNull(i + 1) ?: FocusRequester.Default
+        }
+    }
+
     Scaffold(
         topBar = {
             val buttons: @Composable () -> Unit = {
-                IconButton(onClick = { showAlarm = true }) {
+                IconButton(onClick = { showAlarm = true }, modifier = nav(frAlarm)) {
                     Icon(Icons.Filled.Alarm, "Ébresztő",
                         tint = if (alarm.enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current)
                 }
-                IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, "Beállítások") }
+                IconButton(onClick = { showSettings = true }, modifier = nav(frSettings)) { Icon(Icons.Filled.Settings, "Beállítások") }
             }
             if (tv) TvTopBar(weather, buttons)
             else TopAppBar(
-                title = { Text("android.Radio", fontWeight = FontWeight.SemiBold) },
+                title = { Text(APP_NAME, fontWeight = FontWeight.SemiBold) },
                 actions = {
                     WeatherChip(weather, compact = true)
                     buttons()
@@ -158,22 +181,49 @@ fun RadioScreen(vm: RadioViewModel) {
         bottomBar = { if (playingId != null) MiniPlayer(vm) },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { vm.query.value = it },
-                placeholder = { Text("Keresés név vagy műfaj szerint") },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Filled.Close, "Törlés") }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
             TabRow(selectedTabIndex = if (onlyFavs) 0 else 1) {
-                Tab(selected = onlyFavs, onClick = { vm.onlyFavorites.value = true }, text = { Text("Kedvencek (${favorites.size})") })
-                Tab(selected = !onlyFavs, onClick = { vm.onlyFavorites.value = false }, text = { Text("Összes") })
+                Tab(selected = onlyFavs, onClick = { vm.onlyFavorites.value = true }, modifier = nav(frTab), text = { Text("Kedvencek (${favorites.size})") })
+                Tab(selected = !onlyFavs, onClick = { vm.onlyFavorites.value = false }, modifier = nav(frTabAll), text = { Text("Összes") })
             }
+
+            // Sorrend és Keresés gombok; a kereső mező csak a Keresés gomb megnyomása után jelenik meg
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (canEdit) {
+                    TextButton(onClick = { editOrder = !editOrder }, modifier = nav(frOrder)) {
+                        Icon(Icons.Filled.SwapVert, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (editOrder) "Kész" else "Sorrend")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                TextButton(
+                    onClick = { searchOpen = !searchOpen; if (!searchOpen) vm.query.value = "" },
+                    modifier = nav(frSearchBtn),
+                ) {
+                    Icon(Icons.Filled.Search, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (searchOpen) "Keresés bezárása" else "Keresés")
+                }
+            }
+            if (searchOpen) {
+                LaunchedEffect(Unit) { frSearchField.requestFocus() }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { vm.query.value = it },
+                    placeholder = { Text("Keresés név vagy műfaj szerint") },
+                    leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Filled.Close, "Törlés") }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = nav(frSearchField).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -184,20 +234,8 @@ fun RadioScreen(vm: RadioViewModel) {
                         selected = g == genre,
                         onClick = { vm.genre.value = if (g == genre) null else g },
                         label = { Text(Genres.label(g)) },
+                        modifier = if (g == genres.first()) nav(frChip) else Modifier,
                     )
-                }
-            }
-
-            // Kedvencek sorrendjének szerkesztése (csak szűrő nélkül értelmes)
-            val canEdit = onlyFavs && favorites.size > 1 && query.isBlank() && genre == null
-            LaunchedEffect(canEdit) { if (!canEdit) editOrder = false }
-            if (canEdit) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { editOrder = !editOrder }) {
-                        Icon(Icons.Filled.SwapVert, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (editOrder) "Kész" else "Sorrend")
-                    }
                 }
             }
 
@@ -227,6 +265,7 @@ fun RadioScreen(vm: RadioViewModel) {
                             onFav = { Store.toggleFavorite(s) },
                             editMode = editOrder, canUp = idx > 0, canDown = idx < visible.size - 1,
                             onUp = { Store.moveFavorite(s.id, -1) }, onDown = { Store.moveFavorite(s.id, 1) },
+                            modifier = if (idx == 0) nav(frRow) else Modifier,
                         )
                     }
                 }
@@ -249,9 +288,10 @@ private fun Centered(content: @Composable () -> Unit) {
 private fun StationRow(
     s: Station, selected: Boolean, favorite: Boolean, onPlay: () -> Unit, onFav: () -> Unit,
     editMode: Boolean = false, canUp: Boolean = false, canDown: Boolean = false, onUp: () -> Unit = {}, onDown: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onPlay),
+        modifier = modifier.tvFocus(RoundedCornerShape(12.dp)).clickable(onClick = onPlay),
         colors = ListItemDefaults.colors(
             containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent,
         ),
@@ -437,6 +477,16 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
                     Text("Letöltés… ${u.percent}%", style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(progress = { u.percent / 100f }, modifier = Modifier.fillMaxWidth())
                 }
+                is UpdateState.NeedsCleanInstall -> {
+                    Text(
+                        "Az új verzió (${u.info.version}) más kulccsal van aláírva, ezért nem települhet a régi fölé. " +
+                            "A gomb elmenti a Letöltések mappába az új APK-t és a beállításaidat (Kolibri-Radio-beallitasok.json), " +
+                            "majd eltávolítja a jelenlegi verziót. Utána nyisd meg a letöltött APK-t a fájlkezelőben, és az új appban " +
+                            "a Beállítások → Betöltés fájlból menüvel töltsd vissza a beállításokat.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(onClick = { vm.cleanInstall(u) }) { Text("Eltávolítás és tiszta telepítés") }
+                }
                 UpdateState.Installing -> Text("A telepítő elindult, hagyd jóvá a telepítést.", style = MaterialTheme.typography.bodyMedium)
                 is UpdateState.Error -> Text(u.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
@@ -448,7 +498,7 @@ private fun SettingsSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
             HorizontalDivider()
             OutlinedButton(onClick = { vm.load(force = true); onDismiss() }) { Text("Adólista frissítése") }
             Text(
-                "Android Auto: csatlakoztasd a telefont az autóhoz, az android.Radio a médiaalkalmazások között jelenik meg.",
+                "Android Auto: csatlakoztasd a telefont az autóhoz, a Kolibri Rádió a médiaalkalmazások között jelenik meg.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = { showAbout = true }) { Text("Névjegy") }
@@ -472,7 +522,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                 Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
             }
         },
-        title = { Text("android.Radio", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        title = { Text(APP_NAME, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -513,7 +563,7 @@ private fun AboutRow(label: String, content: @Composable () -> Unit) {
 private fun LinkButton(text: String, onClick: () -> Unit) {
     Text(
         text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 2.dp),
+        modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 2.dp),
     )
 }
 
@@ -544,7 +594,7 @@ private fun SleepDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                 listOf(15, 30, 45, 60, 90).forEach { m ->
                     Text(
                         "$m perc", style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth().clickable { vm.startSleep(m); onDismiss() }.padding(vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().tvFocus().clickable { vm.startSleep(m); onDismiss() }.padding(vertical = 12.dp),
                     )
                 }
             }
@@ -587,7 +637,7 @@ private fun AlarmSheet(vm: RadioViewModel, all: List<Station>, favorites: List<S
                 "%02d:%02d".format(alarm.hour, alarm.minute),
                 style = MaterialTheme.typography.displayMedium,
                 color = if (alarm.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.clickable { pickTime = true }.padding(vertical = 4.dp),
+                modifier = Modifier.tvFocus().clickable { pickTime = true }.padding(vertical = 4.dp),
             )
 
             Text("Napok (ha egy sincs kijelölve, egyszer szól)", style = MaterialTheme.typography.labelMedium,
@@ -597,7 +647,7 @@ private fun AlarmSheet(vm: RadioViewModel, all: List<Station>, favorites: List<S
                     val day = i + 1
                     val on = day in alarm.days
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape)
+                        Modifier.size(40.dp).tvFocus(CircleShape).clip(CircleShape)
                             .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { vm.saveAlarm(alarm.copy(days = if (on) alarm.days - day else alarm.days + day)) },
                         contentAlignment = Alignment.Center,
@@ -682,7 +732,7 @@ private fun StationPickerDialog(all: List<Station>, favorites: List<Station>, on
                 LazyColumn(Modifier.heightIn(max = 340.dp).padding(top = 8.dp)) {
                     items(list, key = { it.id }) { s ->
                         ListItem(
-                            modifier = Modifier.clickable { onPick(s) },
+                            modifier = Modifier.tvFocus().clickable { onPick(s) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             headlineContent = { Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = if (s.genreLabel.isNotEmpty()) {
@@ -701,6 +751,9 @@ private fun StationPickerDialog(all: List<Station>, favorites: List<Station>, on
 
 // ------------------------------------------------------------------ óra (TV) és időjárás
 
+/** Az app megjelenített neve. */
+private const val APP_NAME = "Kolibri Rádió"
+
 private val HU = Locale("hu")
 private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm", HU)
 private val DATE_FMT = DateTimeFormatter.ofPattern("yyyy. MMMM d., EEEE", HU)
@@ -710,7 +763,7 @@ private val DATE_FMT = DateTimeFormatter.ofPattern("yyyy. MMMM d., EEEE", HU)
 private fun TvTopBar(weather: WeatherState, buttons: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 32.dp, vertical = 12.dp)) {
         Text(
-            "android.Radio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            APP_NAME, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.CenterStart),
         )
         Clock(Modifier.align(Alignment.Center))

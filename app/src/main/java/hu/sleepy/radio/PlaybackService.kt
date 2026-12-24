@@ -221,7 +221,7 @@ class PlaybackService : MediaLibraryService() {
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?
         ): ListenableFuture<LibraryResult<MediaItem>> =
             com.google.common.util.concurrent.Futures.immediateFuture(
-                LibraryResult.ofItem(folder(ROOT, "android.Radio"), params)
+                LibraryResult.ofItem(folder(ROOT, "Kolibri Rádió"), params)
             )
 
         override fun onGetChildren(

@@ -1,0 +1,1 @@
+Legyen lehetőség a zene időzített kikapcsolására (elalvás időzítő), illetve ébresztő funkció kiválasztott csatornához. Valamint a kedvencek legyen az alapértelmezett nézet. 
