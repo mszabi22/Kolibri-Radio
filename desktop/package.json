@@ -1,7 +1,7 @@
 {
   "name": "android-radio",
   "productName": "Kolibri Rádió",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Magyar online rádiók asztali lejátszója",
   "main": "main.js",
   "author": "mszabi22",

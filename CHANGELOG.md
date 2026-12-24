@@ -3,6 +3,11 @@
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlást követi, a verziózás a [SemVer](https://semver.org/lang/hu/) szerint történik.
 Minden kiadásnál a `VERSION` fájlt, ezt a naplót és a Release címkéjét (`v<VERSION>`) együtt kell frissíteni.
 
+## [1.4.1] - 2026-12-24
+
+### Javítva
+- Android: a `Focus.kt` fordítási hibája (hiányzó `dp` import), ami miatt a GitHub Actions Android-build nem futott le az 1.4.0-s kiadásnál. Az 1.4.0 tartalma változatlan, ez a kiadás a javított, lefordítható állapot.
+
 ## [1.4.0] - 2026-12-23
 
 ### Módosítva
