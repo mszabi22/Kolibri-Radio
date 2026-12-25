@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mszabi22/android.Radio/actions/workflows/build.yml"><img alt="Build" src="https://github.com/mszabi22/android.Radio/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/mszabi22/Kolibri-Radio/actions/workflows/build.yml"><img alt="Build" src="https://github.com/mszabi22/Kolibri-Radio/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Licenc: GPL-3.0" src="https://img.shields.io/badge/licenc-GPL--3.0-blue">
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84">
   <img alt="Linux AppImage" src="https://img.shields.io/badge/Linux-AppImage-FFB000">
@@ -62,7 +62,7 @@ Ha egy adó hiányzik vagy rossz a címe, a [Radio Browser oldalán](https://www
 
 ## Telepítés
 
-Kész csomagokat a [**Releases**](https://github.com/mszabi22/android.Radio/releases) oldalon találsz.
+Kész csomagokat a [**Releases**](https://github.com/mszabi22/Kolibri-Radio/releases) oldalon találsz.
 
 ### Android
 
@@ -248,7 +248,7 @@ Stabil APK-aláíráshoz (hogy a frissítések egymásra telepíthetők legyenek
 ## A projekt felépítése
 
 ```
-android.Radio/
+Kolibri-Radio/
 ├── app/                          Android-alkalmazás (Kotlin, Jetpack Compose, Media3)
 │   └── src/main/java/hu/sleepy/radio/
 │       ├── PlaybackService.kt    háttér-lejátszó + médiakönyvtár (értesítés, Android Auto)
