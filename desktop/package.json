@@ -1,12 +1,12 @@
 {
   "name": "android-radio",
   "productName": "Kolibri Rádió",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Magyar online rádiók asztali lejátszója",
   "main": "main.js",
   "author": "mszabi22",
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/mszabi22/android.Radio",
+  "homepage": "https://github.com/mszabi22/Kolibri-Radio",
   "scripts": {
     "start": "electron .",
     "test": "node test/icy-proxy.test.js && node test/weather.test.js && node test/update.test.js && node test/version.test.js",

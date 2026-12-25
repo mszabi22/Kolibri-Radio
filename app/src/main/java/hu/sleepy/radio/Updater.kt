@@ -42,12 +42,12 @@ sealed interface UpdateState {
 }
 
 /**
- * Önfrissítés a GitHub legfrissebb kiadásából (https://github.com/mszabi22/android.Radio/releases).
+ * Önfrissítés a GitHub legfrissebb kiadásából (https://github.com/mszabi22/Kolibri-Radio/releases).
  * A letöltött APK-t a kiadás SHA256SUMS.txt fájlával ellenőrizzük, a telepítést az Android rendszertelepítője végzi,
  * ami csak az eredetivel azonos kulccsal aláírt csomagot enged felülre telepíteni.
  */
 object Updater {
-    private const val REPO = "mszabi22/android.Radio"
+    private const val REPO = "mszabi22/Kolibri-Radio"
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
 
     fun installedVersion(ctx: Context): String =
@@ -71,7 +71,7 @@ object Updater {
         }
     }
 
-    private fun request(url: String) = Request.Builder().url(url).header("User-Agent", "android.Radio-updater")
+    private fun request(url: String) = Request.Builder().url(url).header("User-Agent", "Kolibri-Radio-updater")
 
     suspend fun check(ctx: Context): UpdateState = withContext(Dispatchers.IO) {
         try {

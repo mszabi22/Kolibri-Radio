@@ -3,7 +3,7 @@
 const http = require('http');
 const https = require('https');
 
-const UA = 'android.Radio-desktop/1.0 (https://github.com/mszabi22/android.Radio)';
+const UA = 'Kolibri-Radio-desktop/1.0 (https://github.com/mszabi22/Kolibri-Radio)';
 
 function open(target, depth, cb, onError) {
   const lib = target.startsWith('https') ? https : http;

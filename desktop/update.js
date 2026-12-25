@@ -1,9 +1,9 @@
-// Önfrissítés a GitHub legfrissebb kiadásából (https://github.com/mszabi22/android.Radio/releases).
+// Önfrissítés a GitHub legfrissebb kiadásából (https://github.com/mszabi22/Kolibri-Radio/releases).
 // A letöltött AppImage-et a kiadás SHA256SUMS.txt fájlával ellenőrizzük.
 const crypto = require('crypto');
 const fs = require('fs');
 
-const REPO = 'mszabi22/android.Radio';
+const REPO = 'mszabi22/Kolibri-Radio';
 
 /** Pozitív, ha a > b. Az előzetes verzió (pl. 1.2.0-rc1) a végleges előtt van. */
 function cmpVer(a, b) {
@@ -17,7 +17,7 @@ function cmpVer(a, b) {
   return pa === pb ? 0 : pa ? -1 : 1;
 }
 
-function createUpdater({ fetch, apiBase = 'https://api.github.com', repo = REPO, userAgent = 'android.Radio-desktop-updater' }) {
+function createUpdater({ fetch, apiBase = 'https://api.github.com', repo = REPO, userAgent = 'Kolibri-Radio-desktop-updater' }) {
   const headers = { 'User-Agent': userAgent };
 
   async function check(current) {

@@ -41,7 +41,7 @@ object WeatherRepo {
     private val _state = MutableStateFlow<WeatherState>(WeatherState.Off)
     val state: StateFlow<WeatherState> = _state.asStateFlow()
 
-    private const val UA = "android.Radio/1.1 (https://github.com/mszabi22/android.Radio)"
+    private const val UA = "Kolibri-Radio/1.1 (https://github.com/mszabi22/Kolibri-Radio)"
 
     private data class Place(val lat: Double, val lon: Double, val name: String?)
 

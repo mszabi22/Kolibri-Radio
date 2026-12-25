@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
@@ -33,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
 
 /**
  * Háttérben futó lejátszó + médiakönyvtár.
@@ -52,7 +54,7 @@ class PlaybackService : MediaLibraryService() {
         Store.init(this)
 
         val dataSource = OkHttpDataSource.Factory(StationRepository.http)
-            .setUserAgent("android.Radio/1.0")
+            .setUserAgent("Kolibri-Radio/1.0")
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(dataSource))
             .setAudioAttributes(
@@ -107,7 +109,11 @@ class PlaybackService : MediaLibraryService() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        session = MediaLibrarySession.Builder(this, player, LibraryCallback())
+        // A munkamenet (értesítés, lezárási képernyő, Android Auto) ezen a burkolón át látja a lejátszót,
+        // így az éppen szóló dal címe biztosan bekerül a metaadatba, és az értesítés frissül.
+        titlePlayer = TitlePlayer(player)
+        scope.launch { NowPlaying.title.collect { titlePlayer.titleChanged() } }
+        session = MediaLibrarySession.Builder(this, titlePlayer, LibraryCallback())
             .setSessionActivity(openApp)
             .build()
 
@@ -117,6 +123,34 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private lateinit var player: ExoPlayer
+    private lateinit var titlePlayer: TitlePlayer
+
+    /** A lejátszó metaadatának címe a közvetlenül kapott (ICY) dalcím, ha van; az előadó mező az adó neve marad. */
+    private inner class TitlePlayer(wrapped: Player) : ForwardingPlayer(wrapped) {
+        private val listeners = java.util.concurrent.CopyOnWriteArrayList<Player.Listener>()
+
+        override fun addListener(listener: Player.Listener) {
+            listeners.add(listener)
+            super.addListener(listener)
+        }
+
+        override fun removeListener(listener: Player.Listener) {
+            listeners.remove(listener)
+            super.removeListener(listener)
+        }
+
+        override fun getMediaMetadata(): MediaMetadata {
+            val base = super.getMediaMetadata()
+            val title = NowPlaying.title.value ?: return base
+            return base.buildUpon().setTitle(title).build()
+        }
+
+        /** Dalcím-váltáskor jelzünk a munkamenetnek (és rajta át az értesítésnek). */
+        fun titleChanged() {
+            val md = getMediaMetadata()
+            listeners.forEach { it.onMediaMetadataChanged(md) }
+        }
+    }
     private val stopIdle = Runnable { if (!player.playWhenReady) player.stop() }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session

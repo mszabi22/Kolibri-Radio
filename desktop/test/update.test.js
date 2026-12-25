@@ -20,7 +20,7 @@ let latestTag = 'v1.2.0';
 let notFound = false;
 
 const srv = http.createServer((req, res) => {
-  if (req.url === '/repos/mszabi22/android.Radio/releases/latest') {
+  if (req.url === '/repos/mszabi22/Kolibri-Radio/releases/latest') {
     if (notFound) { res.statusCode = 404; return res.end('{}'); }
     const b = `http://127.0.0.1:${srv.address().port}`;
     res.setHeader('Content-Type', 'application/json');

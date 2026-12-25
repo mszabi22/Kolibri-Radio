@@ -21,7 +21,7 @@ object StationRepository {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    private const val UA = "android.Radio/1.0 (https://github.com/mszabi22/android.Radio)"
+    private const val UA = "Kolibri-Radio/1.0 (https://github.com/mszabi22/Kolibri-Radio)"
     private val servers = listOf("de1", "de2", "fr1", "nl1", "at1").map { "https://$it.api.radio-browser.info" }
     private const val QUERY = "/json/stations/search?countrycode=HU&hidebroken=true&order=clickcount&reverse=true&limit=1000"
     private val mutex = Mutex()

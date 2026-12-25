@@ -1,7 +1,7 @@
 // Helyi időjárás az Open-Meteo szolgáltatásból (https://open-meteo.com, kulcs és regisztráció nélkül).
 // Hely: a megadott város; ennek hiányában az IP-címből becsült (város szintű) hely.
 (function (root) {
-  const UA = 'android.Radio-desktop/1.1 (https://github.com/mszabi22/android.Radio)';
+  const UA = 'Kolibri-Radio-desktop/1.1 (https://github.com/mszabi22/Kolibri-Radio)';
 
   const W = {
     describe(code) {

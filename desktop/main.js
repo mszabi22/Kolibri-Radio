@@ -18,7 +18,7 @@ app.commandLine.appendSwitch('enable-features', 'MediaSessionService,HardwareMed
 // AppImage-ben a chrome-sandbox nem kap SUID-jogot; az app csak saját, helyi tartalmat tölt be.
 if (process.platform === 'linux') app.commandLine.appendSwitch('no-sandbox');
 
-const UA = 'android.Radio-desktop/1.0 (https://github.com/mszabi22/android.Radio)';
+const UA = 'Kolibri-Radio-desktop/1.0 (https://github.com/mszabi22/Kolibri-Radio)';
 const SERVERS = ['de1', 'de2', 'fr1', 'nl1', 'at1'].map((s) => `https://${s}.api.radio-browser.info`);
 const QUERY = '/json/stations/search?countrycode=HU&hidebroken=true&order=clickcount&reverse=true&limit=1000';
 

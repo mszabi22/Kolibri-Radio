@@ -3,11 +3,18 @@
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlást követi, a verziózás a [SemVer](https://semver.org/lang/hu/) szerint történik.
 Minden kiadásnál a `VERSION` fájlt, ezt a naplót és a Release címkéjét (`v<VERSION>`) együtt kell frissíteni.
 
+## [1.4.4] - 2026-12-25
+
+### Módosítva
+- A régi GitHub-cím (`android.Radio`) minden maradványa lecserélve az új címre (https://github.com/mszabi22/Kolibri-Radio): az Android és a Linux Névjegy hibabejelentés-linkje, az önfrissítés kiadás-lekérdezése, a hálózati kérések User-Agent neve és a tesztek is.
+
+### Javítva
+- Android: az éppen szóló dal címe az értesítésben (és a lezárási képernyőn, Android Auto-ban) is megjelenik, nem csak az appban. A lejátszó metaadata közvetlenül a kapott dalcímből áll össze, és címváltáskor az értesítés frissül.
+
 ## [1.4.3] - 2026-12-25
 
 ### Módosítva
-
-Projekt linkje.                                                                                     ### Módosítva                                         - A projekt GitHub-címe: https://github.com/mszabi22/Kolibri-Radio. Az alkalmazásban a Névjegy linkjei, az önfrissítés (a kiadások lekérdezése), a README és a build-jelvény is az új címre mutat.
+- A Névjegy linkje az új projektcímre mutat: https://github.com/mszabi22/Kolibri-Radio.
 
 ## [1.4.2] - 2026-12-24
 
