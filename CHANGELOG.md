@@ -5,7 +5,8 @@ Minden kiadásnál a `VERSION` fájlt, ezt a naplót és a Release címkéjét (
 
 ## [1.4.3] - 2026-12-25
 
-### M�dos�tva
+### Módosítva
+
 Projekt linkje.                                                                                     ### Módosítva                                         - A projekt GitHub-címe: https://github.com/mszabi22/Kolibri-Radio. Az alkalmazásban a Névjegy linkjei, az önfrissítés (a kiadások lekérdezése), a README és a build-jelvény is az új címre mutat.
 
 ## [1.4.2] - 2026-12-24
