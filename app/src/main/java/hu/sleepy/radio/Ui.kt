@@ -534,7 +534,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp),
                 )
                 AboutRow("Készítő") { LinkButton("mszabi22") { uri.openUri("https://github.com/mszabi22") } }
-                AboutRow("Forráskód") { LinkButton("github.com/mszabi22/android.Radio") { uri.openUri("https://github.com/mszabi22/android.Radio") } }
+                AboutRow("Forráskód") { LinkButton("github.com/mszabi22/Kolibri-Radio") { uri.openUri("https://github.com/mszabi22/Kolibri-Radio") } }
                 AboutRow("Hibabejelentés") { LinkButton("GitHub Issues") { uri.openUri("https://github.com/mszabi22/android.Radio/issues") } }
                 AboutRow("Licenc") { LinkButton("GNU GPL v3.0") { uri.openUri("https://www.gnu.org/licenses/gpl-3.0.html") } }
                 AboutRow("Adatforrás") { LinkButton("radio-browser.info") { uri.openUri("https://www.radio-browser.info") } }
