@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,6 +85,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -99,6 +102,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -123,6 +129,7 @@ fun RadioScreen(vm: RadioViewModel) {
     val favorites by Store.favorites.collectAsStateWithLifecycle()
     val playingId by vm.playingId.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
+    var showForecast by remember { mutableStateOf(false) }
     var editOrder by remember { mutableStateOf(false) }
     var showAlarm by remember { mutableStateOf(false) }
     val alarm by Store.alarm.collectAsStateWithLifecycle()
@@ -169,11 +176,11 @@ fun RadioScreen(vm: RadioViewModel) {
                 }
                 IconButton(onClick = { showSettings = true }, modifier = nav(frSettings)) { Icon(Icons.Filled.Settings, "Beállítások") }
             }
-            if (tv) TvTopBar(weather, buttons)
+            if (tv) TvTopBar(weather, { showForecast = true }, buttons)
             else TopAppBar(
                 title = { Text(APP_NAME, fontWeight = FontWeight.SemiBold) },
                 actions = {
-                    WeatherChip(weather, compact = true)
+                    WeatherChip(weather, compact = true, onClick = { showForecast = true })
                     buttons()
                 },
             )
@@ -274,6 +281,7 @@ fun RadioScreen(vm: RadioViewModel) {
     }
 
     if (showSettings) SettingsSheet(vm) { showSettings = false }
+    if (showForecast) ForecastSheet(vm) { showForecast = false }
     if (showAlarm) AlarmSheet(vm, all, favorites) { showAlarm = false }
 }
 
@@ -760,7 +768,7 @@ private val DATE_FMT = DateTimeFormatter.ofPattern("yyyy. MMMM d., EEEE", HU)
 
 /** Android TV felső sora: balra a név, középen a dátum és az idő, jobbra az időjárás és a gombok. */
 @Composable
-private fun TvTopBar(weather: WeatherState, buttons: @Composable () -> Unit) {
+private fun TvTopBar(weather: WeatherState, onWeather: () -> Unit, buttons: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 32.dp, vertical = 12.dp)) {
         Text(
             APP_NAME, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
@@ -768,7 +776,7 @@ private fun TvTopBar(weather: WeatherState, buttons: @Composable () -> Unit) {
         )
         Clock(Modifier.align(Alignment.Center))
         Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-            WeatherChip(weather, compact = false)
+            WeatherChip(weather, compact = false, onClick = onWeather)
             buttons()
         }
     }
@@ -796,10 +804,13 @@ private fun weatherIcon(code: Int): ImageVector = when (code) {
 }
 
 @Composable
-private fun WeatherChip(state: WeatherState, compact: Boolean) {
+private fun WeatherChip(state: WeatherState, compact: Boolean, onClick: () -> Unit = {}) {
     val w = (state as? WeatherState.Ok)?.weather ?: return
     val desc = WeatherRepo.describe(w.code)
-    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.tvFocus(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(
             weatherIcon(w.code), listOfNotNull(w.place, desc.ifEmpty { null }).joinToString(", "),
             tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(if (compact) 20.dp else 30.dp),
@@ -818,4 +829,131 @@ private fun WeatherChip(state: WeatherState, compact: Boolean) {
             }
         }
     }
+}
+
+// ------------------------------------------------------------------ időjárás-előrejelzés
+
+private val DAY_FMT = DateTimeFormatter.ofPattern("EEEE, MMM d.", HU)
+private val SHORT_FMT = DateTimeFormatter.ofPattern("MMM d.", HU)
+private val HOUR_FMT = DateTimeFormatter.ofPattern("HH:mm", HU)
+
+private fun deg(v: Double?): String = if (v == null) "–" else "${Math.round(v)}°"
+private fun mm(v: Double?, digits: Int = 1): String = if (v == null) "–" else "%.${digits}f".format(HU, v) + " mm"
+private fun rainText(precip: Double?, prob: Int?): String = mm(precip) + (if (prob != null) " · $prob%" else "")
+
+/** Előrejelzés: Ma (óránként), 3 nap, 1 hét (naponta), 30 nap (hetente). A hőmérséklet-jelzésre koppintva nyílik. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ForecastSheet(vm: RadioViewModel, onDismiss: () -> Unit) {
+    val state by vm.forecast.collectAsStateWithLifecycle()
+    var range by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { vm.loadForecast() }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Időjárás-előrejelzés", style = MaterialTheme.typography.headlineSmall)
+            when (val s = state) {
+                ForecastState.Idle, ForecastState.Loading -> {
+                    Text("Betöltés…", style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                is ForecastState.Error -> Text(s.message, color = MaterialTheme.colorScheme.error)
+                is ForecastState.Ok -> ForecastContent(s.forecast, range) { range = it }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForecastContent(f: Forecast, range: Int, onRange: (Int) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf("Ma", "3 nap", "1 hét", "30 nap").forEachIndexed { i, label ->
+            SegmentedButton(
+                selected = range == i, onClick = { onRange(i) },
+                shape = SegmentedButtonDefaults.itemShape(i, 4),
+            ) { Text(label, maxLines = 1) }
+        }
+    }
+    if (!f.place.isNullOrBlank()) {
+        Text(f.place, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    when (range) {
+        0 -> TodayView(f)
+        1 -> f.days.take(3).forEach { DayRow(it) }
+        2 -> f.days.take(7).forEach { DayRow(it) }
+        else -> OutlookView(f)
+    }
+}
+
+@Composable
+private fun TodayView(f: Forecast) {
+    val today = f.days.firstOrNull()
+    if (today != null) {
+        Text(
+            "${deg(today.tMax)} / ${deg(today.tMin)}  ·  ${WeatherRepo.describe(today.code)}",
+            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            "Csapadék ${rainText(today.precip, today.prob)} · szél ${today.wind?.let { Math.round(it) } ?: "–"} km/h",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    // A hely időzónája szerinti "most" (nem a készülékéé)
+    val now = LocalDateTime.now(ZoneOffset.ofTotalSeconds(f.utcOffsetSeconds)).truncatedTo(ChronoUnit.HOURS)
+    val start = f.hours.indexOfFirst { !it.time.isBefore(now) }.let { if (it < 0) 0 else it }
+    f.hours.drop(start).filterIndexed { i, _ -> i % 3 == 0 }.take(9).forEach { h ->
+        FocusRow {
+            Text(HOUR_FMT.format(h.time), Modifier.width(64.dp))
+            Icon(weatherIcon(h.code), WeatherRepo.describe(h.code), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(deg(h.temp), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(h.prob?.let { "$it%" } ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Text("A következő 24 óra, 3 órás lépésekben.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun DayRow(d: DayForecast) {
+    FocusRow {
+        Text(DAY_FMT.format(d.date), Modifier.weight(1f))
+        Icon(weatherIcon(d.code), WeatherRepo.describe(d.code), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(10.dp))
+        Text("${deg(d.tMax)} / ${deg(d.tMin)}", fontWeight = FontWeight.SemiBold, modifier = Modifier.width(78.dp))
+        Text(rainText(d.precip, d.prob), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.End, modifier = Modifier.width(92.dp))
+    }
+}
+
+@Composable
+private fun OutlookView(f: Forecast) {
+    f.weeks.forEach { w ->
+        FocusRow {
+            Text("${SHORT_FMT.format(w.from)} – ${SHORT_FMT.format(w.to)}", Modifier.weight(1f))
+            Text("≈ ${deg(w.tMax)} / ${deg(w.tMin)}", fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(10.dp))
+            Text("≈ ${mm(w.precip, 0)}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    Text(
+        if (f.longRange)
+            "Hosszú távú kilátás (ECMWF EC46): heti átlagos legmagasabb/legalacsonyabb hőmérséklet és csapadékösszeg. " +
+                "Egy-két hét után csak a tendenciát jelzi, nem pontos napi előrejelzés."
+        else
+            "A hosszú távú kilátás most nem érhető el, ezért a 16 napos előrejelzésből készült heti összesítés látszik.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Fókuszálható sor: távirányítóval a lefelé léptetés végiggörgeti a lapot. */
+@Composable
+private fun FocusRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().tvFocus(RoundedCornerShape(10.dp)).focusable().padding(horizontal = 6.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }

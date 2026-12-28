@@ -11,7 +11,7 @@
   <div class="app">
     <aside class="side">
       <h1 class="brand"><img src="../icon.png" alt="" width="34" height="34">Kolibri Rádió</h1>
-      <div id="weather" class="weather" hidden></div>
+      <button id="weather" class="weather" type="button" title="Előrejelzés megnyitása" hidden></button>
       <nav class="tabs" role="tablist">
         <button role="tab" data-tab="fav">Kedvencek <span id="favCount"></span></button>
         <button role="tab" data-tab="all">Összes adó</button>
@@ -87,6 +87,22 @@
       <button class="about-close" value="close">Bezárás</button>
     </form>
   </dialog>
+  <dialog id="forecastDlg" class="dlg wide" aria-labelledby="fcTitle">
+    <form method="dialog">
+      <h2 id="fcTitle">Időjárás-előrejelzés</h2>
+      <p id="fcPlace" class="hint0"></p>
+      <div class="fc-tabs" role="tablist">
+        <button type="button" role="tab" data-range="today" class="on">Ma</button>
+        <button type="button" role="tab" data-range="d3">3 nap</button>
+        <button type="button" role="tab" data-range="w1">1 hét</button>
+        <button type="button" role="tab" data-range="d30">30 nap</button>
+      </div>
+      <div id="fcBody" class="fc-body"></div>
+      <p id="fcNote" class="about-note"></p>
+      <button class="about-close" value="close">Bezárás</button>
+    </form>
+  </dialog>
+
   <dialog id="settingsDlg" class="dlg" aria-labelledby="settingsTitle">
     <form method="dialog">
       <h2 id="settingsTitle">Beállítások</h2>

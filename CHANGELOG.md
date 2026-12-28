@@ -3,6 +3,12 @@
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlást követi, a verziózás a [SemVer](https://semver.org/lang/hu/) szerint történik.
 Minden kiadásnál a `VERSION` fájlt, ezt a naplót és a Release címkéjét (`v<VERSION>`) együtt kell frissíteni.
 
+## [1.5.0] - 2026-12-28
+
+### Hozzáadva
+- **Időjárás-előrejelzés** minden változatban (Android telefon és TV, Linux): az időjárás-jelzésre kattintva megnyílik az előrejelzés **Ma** (óránként), **3 nap**, **1 hét** (naponta) és **30 nap** (heti összesítés) nézettel. Android TV-n a jelzés távirányítóval is fókuszálható, az ablak sorai is léptethetők.
+- A 30 napos nézet az Open-Meteo szezonális API-jának ECMWF EC46 kilátását használja (ensemble-tagok átlagával). Ha ez nem érhető el, a 16 napos előrejelzésből készít heti összesítést, és jelzi, hogy ez a tartalék.
+
 ## [1.4.4] - 2026-12-25
 
 ### Módosítva

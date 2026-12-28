@@ -66,6 +66,7 @@ ipcMain.handle('stations:fetch', () => fetchStations());
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
 const weatherService = Weather.createService({ fetch: (u, o) => net.fetch(u, o) });
 ipcMain.handle('weather:get', (_e, city) => weatherService.get(city));
+ipcMain.handle('weather:forecast', (_e, city) => weatherService.getForecast(city));
 // ---------- önfrissítés (GitHub) ----------
 const updater = createUpdater({ fetch: (u, o) => net.fetch(u, o) });
 let lastCheck = null;

@@ -51,6 +51,8 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- időjárás ----
     val weather: StateFlow<WeatherState> = WeatherRepo.state
+    val forecast: StateFlow<ForecastState> = WeatherRepo.forecast
+    fun loadForecast() { viewModelScope.launch { WeatherRepo.loadForecast(ctx) } }
     private val locationGranted = MutableStateFlow(WeatherRepo.hasLocationPermission(ctx))
     fun onLocationPermission(granted: Boolean) { locationGranted.value = granted }
 

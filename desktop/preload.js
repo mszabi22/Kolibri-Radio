@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('radio', {
   exportSettings: (d) => ipcRenderer.invoke('settings:export', d),
   importSettings: () => ipcRenderer.invoke('settings:import'),
   getWeather: (city) => ipcRenderer.invoke('weather:get', city),
+  getForecast: (city) => ipcRenderer.invoke('weather:forecast', city),
   setAlarm: (a) => ipcRenderer.send('alarm:set', a),
   getAutostart: () => ipcRenderer.invoke('autostart:get'),
   setAutostart: (on) => ipcRenderer.invoke('autostart:set', on),

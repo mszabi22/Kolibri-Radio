@@ -154,6 +154,71 @@ audio.addEventListener('error', () => {
 window.radio.onCommand((c) => { if (c.startsWith('sleep:')) { c === 'sleep:off' ? cancelSleep() : startSleep(+c.slice(6)); } else if (c === 'about') openAbout(); else if (c === 'toggle') toggle(); else if (c === 'next') step(1); else if (c === 'prev') step(-1); });
 window.radio.onTitle((t) => { state.title = t; renderPlayer(); });
 
+// ---------- időjárás-előrejelzés ----------
+function wxIcon(code) {
+  const c = code == null ? 3 : code;
+  const sun = '<circle cx="12" cy="12" r="4.2" fill="#FFB000"/><g stroke="#FFB000" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></g>';
+  const cloud = (fill) => `<path d="M7 18.5h10a3.8 3.8 0 0 0 .5-7.6A5.4 5.4 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5z" fill="${fill || '#9FB3D9'}"/>`;
+  let body;
+  if (c <= 1) body = sun;
+  else if (c === 2) body = `<g transform="translate(-3 -3) scale(.75)">${sun}</g><g transform="translate(2 3) scale(.85)">${cloud('#C9D6F2')}</g>`;
+  else if (c === 45 || c === 48) body = cloud() + '<path d="M5 20.5h14M7 22.5h10" stroke="#9FB3D9" stroke-width="1.6" stroke-linecap="round"/>';
+  else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) body = cloud('#7F93BD') + '<path d="M9 20l-1 2.2M13 20l-1 2.2M17 20l-1 2.2" stroke="#4CC9F0" stroke-width="1.8" stroke-linecap="round"/>';
+  else if ((c >= 71 && c <= 77) || c === 85 || c === 86) body = cloud() + '<g fill="#E8ECF4"><circle cx="9" cy="21" r="1.2"/><circle cx="13" cy="22" r="1.2"/><circle cx="17" cy="21" r="1.2"/></g>';
+  else if (c >= 95) body = cloud('#6F82AD') + '<path d="M12.5 17.5l-2 3h2.6l-1.6 3.2 4.2-4.4h-2.6l1.4-1.8z" fill="#FFB000"/>';
+  else body = cloud();
+  return `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${body}</svg>`;
+}
+const num = (v, d = 0) => (typeof v === 'number' ? v.toLocaleString('hu-HU', { maximumFractionDigits: d }) : '–');
+const deg = (v) => (typeof v === 'number' ? Math.round(v) + '°' : '–');
+const dayLabel = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('hu-HU', { weekday: 'long', month: 'short', day: 'numeric' });
+const shortDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
+const rain = (mm, prob) => `${num(mm, 1)} mm${typeof prob === 'number' ? ' · ' + prob + '%' : ''}`;
+
+let fc = null, fcRange = 'today';
+
+function dayRow(d) {
+  return `<div class="fc-row"><div class="fc-day">${esc(dayLabel(d.date))}</div><div class="fc-ic" title="${esc(Weather.describe(d.code))}">${wxIcon(d.code)}</div>` +
+    `<div class="fc-t"><b>${deg(d.tMax)}</b> <span>/ ${deg(d.tMin)}</span></div><div class="fc-p">${esc(rain(d.precip, d.prob))}</div></div>`;
+}
+
+function renderForecast() {
+  const body = $('#fcBody'), note = $('#fcNote');
+  document.querySelectorAll('.fc-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.range === fcRange));
+  if (!fc || fc.error) { body.innerHTML = ''; note.textContent = ''; return; }
+  note.textContent = '';
+  if (fcRange === 'today') {
+    const t = fc.days[0];
+    const locNow = new Date(Date.now() + (fc.utcOffset || 0) * 1000).toISOString().slice(0, 13) + ':00';
+    let i = fc.hours.findIndex((h) => h.time >= locNow); if (i < 0) i = 0;
+    const rows = []; for (let k = i; k < fc.hours.length && rows.length < 9; k += 3) rows.push(fc.hours[k]);
+    body.innerHTML = `<div class="fc-sum"><b>${deg(t.tMax)} / ${deg(t.tMin)}</b><span>${esc(Weather.describe(t.code))} · csapadék ${esc(rain(t.precip, t.prob))} · szél ${num(t.wind)} km/h</span></div>` +
+      rows.map((h) => `<div class="fc-row hr"><div class="fc-day">${esc(h.time.slice(11, 16))}</div><div class="fc-ic" title="${esc(Weather.describe(h.code))}">${wxIcon(h.code)}</div>` +
+        `<div class="fc-t"><b>${deg(h.temp)}</b></div><div class="fc-p">${typeof h.prob === 'number' ? h.prob + '%' : ''}</div></div>`).join('');
+    note.textContent = 'A következő 24 óra, 3 órás lépésekben.';
+  } else if (fcRange === 'd3' || fcRange === 'w1') {
+    body.innerHTML = fc.days.slice(0, fcRange === 'd3' ? 3 : 7).map(dayRow).join('');
+  } else {
+    body.innerHTML = fc.weeks.map((w) => `<div class="fc-row wk"><div class="fc-day">${esc(shortDay(w.from))} – ${esc(shortDay(w.to))}</div>` +
+      `<div class="fc-t">≈ <b>${deg(w.tMax)}</b> <span>/ ${deg(w.tMin)}</span></div><div class="fc-p">≈ ${num(w.precip, 0)} mm</div></div>`).join('');
+    note.textContent = fc.longRange
+      ? 'Hosszú távú kilátás (ECMWF EC46): heti átlagos legmagasabb/legalacsonyabb hőmérséklet és csapadékösszeg. Egy-két hét után csak a tendenciát jelzi, nem pontos napi előrejelzés.'
+      : 'A hosszú távú kilátás most nem érhető el, ezért a 16 napos előrejelzésből készült heti összesítés látszik.';
+  }
+}
+
+async function openForecast() {
+  fc = null; fcRange = 'today';
+  $('#fcPlace').textContent = 'Betöltés…'; $('#fcBody').innerHTML = ''; $('#fcNote').textContent = '';
+  document.querySelectorAll('.fc-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.range === 'today'));
+  if (!$('#forecastDlg').open) $('#forecastDlg').showModal();
+  fc = await window.radio.getForecast(state.weather.city);
+  $('#fcPlace').textContent = fc.error ? fc.error : (fc.place || '');
+  renderForecast();
+}
+$('#weather').addEventListener('click', openForecast);
+document.querySelectorAll('.fc-tabs button').forEach((b) => b.addEventListener('click', () => { fcRange = b.dataset.range; renderForecast(); }));
+
 // ---------- időjárás ----------
 let weatherTimer = null;
 function showWeather(r) {
